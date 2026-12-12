@@ -1,0 +1,114 @@
+# Street Snap changelog
+
+Newest first. The live game is `Street_Snap.html`; every earlier version is kept in `versions/`.
+
+Version numbers: the middle number goes up for a big change, the last number for fixes and tweaks.
+Build numbers in brackets are the order the files were made.
+
+## 0.6.1 (build 18)
+- Phones: auto-crop now finds the game area even when Safari tints its bars pink.
+- Street lookups can no longer freeze loading: a slow map service is skipped after 2.5 seconds.
+- Street spots are stockpiled ahead of time, and the first spot loads during the prompt vote.
+- City votes pre-fetch spots for all four candidate cities.
+- "Options" button on the phone crop screen fits properly.
+- Version number shown at the bottom of Settings.
+
+## 0.6.0 (build 17)
+- Spots land on real mapped streets (OpenStreetMap), so far fewer grey "no Street View" screens.
+- New Spot is instant: the next spot is preloaded in the background.
+- First spot loads during the countdown so nobody starts behind.
+- Swapped out cities with little Google coverage: Hanoi, Ho Chi Minh City, Doha, Windhoek became Hiroshima, Busan, Abu Dhabi, Gaborone.
+
+## 0.5.2 (between builds 16 and 17)
+- Phone lobby: QR code next to the room code.
+- Phone voting: prompts and cities in a two-column grid, no scrolling.
+- Phone crop screen: the photo fills the screen, with filters and aspect ratios in an "Edit options" drawer.
+- Host menu: even text sizes, no wrapping.
+
+## 0.5.1 (build 16)
+- Host "End vote" now works on the city vote too.
+- Removed the gentle pulsing on vote cards (caused shimmer on city photos).
+- Fixed cut-off letters (like the bottom of "g") in gradient titles.
+- Faster joining on phones: the backup connection starts warming up immediately and takes over after 3 seconds.
+- Phone screenshot mode: Capture hides the controls and marks the screen edges, then the editor auto-crops your screenshot.
+- Simpler phone lobby for non-hosts (code, players, suggestions only).
+- Crop screen redesigned for phones.
+
+## 0.5.0 (build 15) · Mobile support
+- Phones can join: when a direct connection fails, the game switches to a free backup relay.
+- Countdown background now fills the whole screen in fullscreen.
+- Better city photos: uses each city's official Wikidata image and skips maps, flags and seals.
+- First phone layout pass: compact controls, "Add screenshot" on phones.
+
+## 0.4.4 (build 14)
+- City photos load more reliably (standard image sizes with fallbacks).
+
+## 0.4.3 (builds 12 and 13, identical)
+- Suggest any city in the world, not just the built-in list (free geocoding lookup).
+- City photos load in one request with redirects resolved (fixed most cards showing no photo).
+
+## 0.4.2 (build 11)
+- Much calmer text animations (no more big zoom-ins).
+- Smarter city-suggestion matching ("Saint Louis", "sao paulo", typos).
+- Host can end the game and return everyone to the lobby.
+- Real city photos from Wikipedia on the city vote cards.
+
+## 0.4.1 (build 10)
+- Fullscreen button (also hides Chrome's sharing bar).
+- Different sounds for "1 minute left" and "30 seconds".
+- Google's address card hidden in the viewer.
+- Time save button moved to the top right.
+- City suggestions are matched to the city list.
+
+## 0.4.0 (build 9) · Rebrand
+- New purple, pink and orange look; top bar replaced by corner controls.
+- USA mode: top 100 US cities, with US regions.
+- Rebalanced world city list (86 cities) and a Regions card.
+- Pitch phase removed; prompt suggestions now happen in the lobby, with a "View suggestions" window and "+1" pop.
+- One-screen lobby with presets and Start at the top.
+- Floating vote cards with skyline art.
+- Honk at the host while paused.
+- Loading veil hides grey Street View flashes; "hunt" renamed to "seek".
+
+## 0.3.0 (build 8) · Game modes
+- Presets: Classic (3 rounds, 3 min, 1 save), Marathon (10 rounds, 3 min, 2 saves), Speed (10 rounds, 90 s, 1 save of +10 s).
+- Optional city vote each round; prompt vote every round; option to pick the prompt after the city.
+- Players can suggest prompts and cities in the lobby.
+- Fullscreen seek screen: players and shot counts, prompt and timer at the top, shots tile with stars, New Spot and Capture.
+- Host menu: end seek, pause and resume, kick player.
+- Settings panel: theme, sound, volume, screen effects, player list.
+- Podium reveal and new standard prompt list.
+
+## 0.2.4 (build 7)
+- Unsubmitted gallery: see everyone's other shots after each round.
+- Time save label above the button.
+- Shorter, clearer wording throughout.
+
+## 0.2.3 (build 6)
+- Top-3 voting: 1st = 3 points, 2nd = 2, 3rd = 1.
+
+## 0.2.2 (build 5)
+- Imperial units (miles).
+- Live voter icons on what people are voting for.
+- Unlimited shots, with a reminder of how many to submit.
+
+## 0.2.1 (build 4)
+- Take as many shots as you like, then pick your best (20-second pick phase with lock-in).
+- Standard prompt list with your own custom prompts (replaced prompt packs).
+- Fixed the crop editor cutting off the bottom of the image.
+
+## 0.2.0 (build 3) · Prompts
+- Players pitch prompts, then everyone votes.
+- Presets (Classic, Quick, Marathon), photos per round and time saves per player.
+- Dark and light themes.
+- Freeform crop, shot tray, shutter effect.
+
+## 0.1.1 (build 2)
+- 4-digit room codes (were 5 letters).
+- Top 120 cities by size.
+- One-click capture of your view, plus a crop and filter editor.
+- Countdown, "time's up", confetti and sound effects.
+- Time save button to extend the round.
+
+## 0.1.0 (build 1)
+- First playable version: random city, Street View, submit a screenshot, vote on the best photo.
