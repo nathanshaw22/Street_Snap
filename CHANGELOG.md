@@ -5,6 +5,16 @@ Newest first. The live game is `Street_Snap.html`; every earlier version is kept
 Version numbers: the middle number goes up for a big change, the last number for fixes and tweaks.
 Build numbers in brackets are the order the files were made.
 
+## 0.7.0 · TV mode
+- New "Host on a TV" option: the TV runs the room and shows the game, and everyone plays on their phone (like Jackbox).
+- TV lobby: big room code, QR code, join address and player list.
+- VIP: the first player to join gets the host controls on their phone (settings, Start, pause, end seek, kick, next round). The VIP can pass the crown, and it moves to the next player automatically if the VIP leaves.
+- TV seek screen: prompt, city and a big timer, live shot counts for each player, and a blurred teaser of everyone's shots.
+- TV pick screen shows who has locked in.
+- TV voting shows every photo at full size with big numbers; photos on phones are numbered to match.
+- Time-save, "1 minute" and "time's up" alerts play on the TV.
+- Results and the final podium play on the TV.
+
 ## 0.6.1 (build 18)
 - Phones: auto-crop now finds the game area even when Safari tints its bars pink.
 - Street lookups can no longer freeze loading: a slow map service is skipped after 2.5 seconds.
