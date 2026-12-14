@@ -38,7 +38,17 @@ label.ck{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer;f
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.nofs #fsBtn{display:none}
+.nofs #fsBtn,.nofs #lobFs{display:none}
+.ver{position:fixed;left:10px;bottom:8px;z-index:5;font-size:11px;font-weight:600;color:var(--mute);opacity:.6;pointer-events:none;letter-spacing:.04em}
+.joinurl{display:none;font-weight:800;font-size:15px;background:var(--soft);border-radius:10px;padding:4px 10px;word-break:break-all}
+body.tvhost .joinurl{display:block;font-size:22px}
+body.tvhost .lob{grid-template-columns:400px minmax(0,1fr)}
+body.tvhost .bigcode{font-size:104px}
+body.tvhost .qr{width:220px;height:220px}
+body.tvhost .clabel{font-size:20px}
+body.tvhost .sug .row{display:none}
+body.tvhost .plist li{font-size:20px;padding:10px 14px}body.tvhost .plist .av{width:36px;height:36px;font-size:16px}
+body.tvhost #startNote{max-width:220px;font-size:14px}
 @keyframes rise{0%{transform:translate(-50%,0) scale(.8);opacity:0}20%{opacity:1;transform:translate(-50%,-12px) scale(1.15)}100%{transform:translate(-50%,-56px) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .calm *{animation-duration:0s!important}
@@ -169,7 +179,7 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
   <div class="lob">
     <aside class="lcol">
       <div class="card codecard">
-        <div class="clabel">ROOM CODE</div>
+        <div class="joinurl" id="joinUrl"></div><div class="clabel">ROOM CODE</div>
         <div class="bigcode gtext" id="bigCode">----</div>
         <div class="qr" id="qr" title="Scan to join"></div>
         <button class="sm" id="copy">Copy invite link</button>
@@ -189,7 +199,7 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
       <div class="card topcard">
         <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="9" width="34" height="25" rx="7" fill="url(#lg)"/><rect x="13" y="5" width="14" height="7" rx="2" fill="url(#lg)"/><circle cx="20" cy="21.5" r="8.5" fill="#0c0920"/><circle cx="20" cy="21.5" r="4.5" fill="#c4a5ff"/></svg><span class="gtext">Street Snap</span></div>
         <div class="presets" id="presets"></div>
-        <div class="acts"><span id="startNote"></span><button class="go" id="start">Start game</button><button class="ib" data-gear title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="leavebtn" data-leave>Leave</button></div>
+        <div class="acts"><span id="startNote"></span><button class="go" id="start">Start game</button><button class="ib" data-fs title="Fullscreen" id="lobFs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button class="ib" data-gear title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="leavebtn" data-leave>Leave</button></div>
       </div>
       <form class="set" id="set" onsubmit="return false" style="display:contents">
         <div class="card">
@@ -617,6 +627,7 @@ body.tvhost .wide{grid-template-columns:minmax(0,1fr) minmax(0,26vw)}body.tvhost
 </style>
 <div id="fxl"><div class="urgent" id="urgent" hidden></div><div class="big" id="big" hidden></div><div class="intro" id="intro" hidden></div><div class="shut" id="shut" hidden></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
+<div id="ver" class="ver"></div>
 <canvas id="conf" hidden></canvas>
 <div class="prefs" id="prefs" hidden role="dialog" aria-label="Settings">
   <h3 class="sh">Settings</h3>
@@ -626,7 +637,7 @@ body.tvhost .wide{grid-template-columns:minmax(0,1fr) minmax(0,26vw)}body.tvhost
   <div class="prow"><span>Screen effects</span><div class="seg" data-pref="fx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="prow" id="hostEnd" hidden><span>Host</span><button class="sm" id="endGame" style="background:var(--red);color:#fff;border:0">End game</button></div>
   <div class="prow"><span>Player list</span><div class="seg" data-pref="pl"><button data-v="1">Show</button><button data-v="0">Hide</button></div></div>
-  <div class="mute" style="font-size:11px;text-align:right;opacity:.6">Street Snap v0.7.0</div>
+  <div class="mute" style="font-size:11px;text-align:right;opacity:.6" id="verSet"></div>
 </div>
 <div class="modal" id="sugModal" hidden><div class="card"><h3 class="sh">Suggestions</h3><div id="sugList"></div><button id="sugClose">Close</button></div></div>
 <div class="lb" id="lb" hidden><img id="lbImg" alt="Enlarged shot"></div>
@@ -640,6 +651,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VERSION='0.7.1';
 const PREFIX='streetsnap-v3-';
 const COLORS=['#4d6bff','#ff6a3d','#16a36a','#9b3fd6','#d9a000','#e0373b','#0f8fb3','#d6407f'];
 const INTRO_MS=6000,GRACE_MS=1500,PVOTE_MS=25000,MAX_UNLIMITED=20;
@@ -941,6 +953,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#hostM'))$('#hostM').classList.remove('open');
 });
 applyPrefs();
+$('#ver').textContent='v'+VERSION;$('#verSet').textContent='Street Snap v'+VERSION;
 
 /* ---------- Effects ---------- */
 function slam(html,cls='',ms=1100){const el=$('#intro');el.className='intro '+cls;el.innerHTML=`<div class="t">${html}</div>`;el.hidden=false;clearTimeout(slam.t);if(ms)slam.t=setTimeout(()=>el.hidden=true,ms)}
@@ -1150,9 +1163,9 @@ function cleanSettings(st){
 /* Who may use the host controls: the host itself, or in TV mode the VIP player */
 const ctl=()=>!!S&&(S.tv?S.vip===myId:isHost);
 const tvHost=()=>isHost&&!!H&&H.tv;
+const canEdit=()=>ctl()||tvHost();
 function hostAction(a,arg){
   if(!isHost){if(S&&S.tv&&S.vip===myId)send({t:'act',a,arg});return}
-  if(H.tv)return;
   doHost(a,arg);
 }
 function doHost(a,arg){
@@ -1334,11 +1347,11 @@ function render(){
   if(!S)return;
   const ph=S.phase;
   $('#corner').hidden=ph==='lobby';$('#hostEnd').hidden=!ctl()||ph==='lobby';if(ph!=='shoot')$('#ext').hidden=true;$('#hCode').hidden=false;$('#hCode').textContent='ROOM '+S.code;$('#cLeave').hidden=false;
-  if(ph!=='shoot')shotModeOff();document.body.classList.toggle('guest',!ctl());
+  if(ph!=='shoot')shotModeOff();document.body.classList.toggle('guest',!canEdit());
   if((ph==='pvote'||ph==='cvote')&&!tvHost())warmUp();
-  const tvs=tvHost()&&['lobby','intro','shoot','pick'].includes(ph);
+  const tvs=tvHost()&&['intro','shoot','pick'].includes(ph);
   if(tvs)renderTV();else ({lobby:renderLobby,pvote:renderPVote,cvote:renderPVote,intro:renderShoot,shoot:renderShoot,pick:renderPick,vote:renderVote,reveal:renderReveal,final:renderFinal}[ph]||(()=>{}))();
-  $('#tvTimer').hidden=!tvs||ph==='lobby';
+  $('#tvTimer').hidden=!tvs;$('#ver').hidden=!(ph==='lobby'||ph==='final');
   $('#pauseOv').hidden=!(S.paused&&ph==='shoot');$('#resume').hidden=!ctl();$('#pauseTxt').textContent=ctl()?'Everyone is waiting on you.':'The host paused the game.';$('#honk').hidden=ctl()||tvHost();
   const id=tvs?'s-tv':'s-'+SCREEN[ph];
   for(const el of $$('.screen'))el.hidden=el.id!==id;
@@ -1394,7 +1407,7 @@ function fillForm(st){
   for(const c of form.querySelectorAll('[name=stdp]'))c.checked=(st.std||[]).includes(+c.value);
   form.pp.checked=!!st.pp;
   for(const b of $$('#presets button'))b.classList.toggle('on',b.dataset.p===st.preset);
-  if(document.activeElement!==form.key)form.key.value=ctl()?st.key:(st.key?'Set by host':'');
+  if(document.activeElement!==form.key)form.key.value=canEdit()?st.key:(st.key?'Set by host':'');
 }
 function matchPreset(st){for(const [k,p] of Object.entries(PRESETS))if(p.v&&PKEYS.every(x=>+st[x]===p.v[x]))return k;return'custom'}
 function readForm(){
@@ -1406,20 +1419,21 @@ function readForm(){
   for(const k of PKEYS)st[k]=+form[k].value;st.preset=matchPreset(st);return st;
 }
 function saveSettings(st){H.settings=st;ls.set('ss-settings8',JSON.stringify(st));H.bagP=[];H.bagC=[];clearTimeout(form.t);form.t=setTimeout(push,200)}
-form.addEventListener('input',e=>{if(!ctl()||!S||S.phase!=='lobby')return;const st=readForm();if(e.target.name==='map')regionsUI(st.map);if(isHost){saveSettings(st);fillForm(H.settings)}else{send({t:'settings',st});fillForm(st)}});
-$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!ctl()||!S||S.phase!=='lobby')return;const p=PRESETS[b.dataset.p];const st={...readForm(),...(p.v||{}),preset:b.dataset.p};if(isHost)saveSettings(st);else send({t:'settings',st});fillForm(st)});
+form.addEventListener('input',e=>{if(!canEdit()||!S||S.phase!=='lobby')return;const st=readForm();if(e.target.name==='map')regionsUI(st.map);if(isHost){saveSettings(st);fillForm(H.settings)}else{send({t:'settings',st});fillForm(st)}});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!canEdit()||!S||S.phase!=='lobby')return;const p=PRESETS[b.dataset.p];const st={...readForm(),...(p.v||{}),preset:b.dataset.p};if(isHost)saveSettings(st);else send({t:'settings',st});fillForm(st)});
 const baseLink=()=>location.origin+location.pathname.replace(/index\.html?$/i,'');
 let qrFor='';
+const vipName=()=>{const v=S&&S.players.find(p=>p.id===S.vip);return v?v.name:''};
 function renderLobby(){
-  const link=baseLink()+'#'+S.code;$('#bigCode').textContent=S.code;
+  const link=baseLink()+'#'+S.code;$('#bigCode').textContent=S.code;$('#joinUrl').textContent=baseLink().replace(/^https?:\/\//,'').replace(/Street_Snap\.html$/,'');
   if(qrFor!==link&&typeof qrcode==='function'){qrFor=link;try{const q=qrcode(0,'M');q.addData(link);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:1,scalable:true})}catch(e){$('#qr').hidden=true}}
   if(typeof qrcode!=='function')$('#qr').hidden=true;
-  $('#plist').innerHTML=S.players.map(p=>`<li class="${p.on?'':'off'}">${avatar(p)}<span>${esc(p.name)}</span><span class="tag">${p.id===S.host?'HOST':p.id===S.vip?'VIP':p.id===myId?'YOU':''}</span>${S.tv&&S.vip===myId&&p.id!==myId&&p.on?`<button class="kick" data-vip="${esc(p.id)}" title="Make ${esc(p.name)} the VIP">♛</button>`:''}${ctl()&&p.id!==myId?`<button class="kick" data-kick="${esc(p.id)}" title="Kick ${esc(p.name)}">✕</button>`:''}</li>`).join('');
+  $('#plist').innerHTML=S.players.map(p=>`<li class="${p.on?'':'off'}">${avatar(p)}<span>${esc(p.name)}</span><span class="tag">${p.id===S.host?'HOST':p.id===S.vip?'VIP':p.id===myId?'YOU':''}</span>${S.tv&&S.vip===myId&&p.id!==myId&&p.on?`<button class="kick" data-vip="${esc(p.id)}" title="Make ${esc(p.name)} the VIP">♛</button>`:''}${canEdit()&&p.id!==myId?`<button class="kick" data-kick="${esc(p.id)}" title="Kick ${esc(p.name)}">✕</button>`:''}</li>`).join('');
   fillForm(S.settings);renderSug();
-  for(const el of form.elements)el.disabled=!ctl();
-  $('#start').hidden=!ctl();
+  for(const el of form.elements)el.disabled=!canEdit();
+  $('#start').hidden=!canEdit();
   const n=onPlayers().length;
-  $('#startNote').textContent=ctl()?(n<2?'Voting needs 2+ players':''):S.tv?'Waiting for the VIP to start…':'Waiting for the host to start…';$('#pCount').textContent=n;
+  $('#startNote').textContent=tvHost()?(n<1?'Join on your phone to play':vipName()?vipName()+' (VIP) can also start':''):ctl()?(n<2?'Voting needs 2+ players':''):S.tv?'Waiting for the VIP to start…':'Waiting for the host to start…';$('#pCount').textContent=n;
   $('#sugPRow').hidden=!S.settings.pp;
 }
 function renderSug(){
