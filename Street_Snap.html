@@ -16,6 +16,7 @@ html{min-height:100%;background:var(--bg)}
 body{margin:0;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(900px 600px at 0% -10%,rgba(139,92,246,.28),transparent 60%),radial-gradient(800px 520px at 100% 0%,rgba(255,79,139,.16),transparent 60%),radial-gradient(900px 600px at 50% 120%,rgba(139,92,246,.2),transparent 60%),var(--bg)}
 h1,h2,h3{line-height:1.08;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
+button,label,.tog,.chip,.crown,.rk{background-origin:border-box}
 button{cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--soft);color:var(--ink);transition:transform .12s,filter .15s,box-shadow .15s}
 button:hover:not(:disabled){filter:brightness(1.12)}
 button:active:not(:disabled){transform:scale(.97)}
@@ -41,7 +42,8 @@ label.ck{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer;f
 .nofs #fsBtn,.nofs #lobFs{display:none}
 .ver{position:fixed;left:10px;bottom:8px;z-index:5;font-size:11px;font-weight:600;color:var(--mute);opacity:.6;pointer-events:none;letter-spacing:.04em}
 .joinurl{display:none;font-weight:800;font-size:15px;background:var(--soft);border-radius:10px;padding:4px 10px;word-break:break-all}
-body.tvhost .joinurl{display:block;font-size:22px}
+body.tvhost .joinurl{display:block;font-size:24px;line-height:1.2;padding:8px 14px;text-align:center}
+.joinurl b{display:block;font-size:1.25em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
 body.tvhost .lob{grid-template-columns:400px minmax(0,1fr)}
 body.tvhost .bigcode{font-size:104px}
 body.tvhost .qr{width:220px;height:220px}
@@ -651,7 +653,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const VERSION='0.7.1';
+const VERSION='0.7.2';
 const PREFIX='streetsnap-v3-';
 const COLORS=['#4d6bff','#ff6a3d','#16a36a','#9b3fd6','#d9a000','#e0373b','#0f8fb3','#d6407f'];
 const INTRO_MS=6000,GRACE_MS=1500,PVOTE_MS=25000,MAX_UNLIMITED=20;
@@ -1425,7 +1427,7 @@ const baseLink=()=>location.origin+location.pathname.replace(/index\.html?$/i,''
 let qrFor='';
 const vipName=()=>{const v=S&&S.players.find(p=>p.id===S.vip);return v?v.name:''};
 function renderLobby(){
-  const link=baseLink()+'#'+S.code;$('#bigCode').textContent=S.code;$('#joinUrl').textContent=baseLink().replace(/^https?:\/\//,'').replace(/Street_Snap\.html$/,'');
+  const link=baseLink()+'#'+S.code;$('#bigCode').textContent=S.code;{const u=new URL(baseLink()),path=u.pathname.replace(/Street_Snap\.html$/i,'').replace(/^\/+|\/+$/g,'');$('#joinUrl').innerHTML=esc(u.host)+(path?'/<b>'+esc(path)+'</b>':'')}
   if(qrFor!==link&&typeof qrcode==='function'){qrFor=link;try{const q=qrcode(0,'M');q.addData(link);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:1,scalable:true})}catch(e){$('#qr').hidden=true}}
   if(typeof qrcode!=='function')$('#qr').hidden=true;
   $('#plist').innerHTML=S.players.map(p=>`<li class="${p.on?'':'off'}">${avatar(p)}<span>${esc(p.name)}</span><span class="tag">${p.id===S.host?'HOST':p.id===S.vip?'VIP':p.id===myId?'YOU':''}</span>${S.tv&&S.vip===myId&&p.id!==myId&&p.on?`<button class="kick" data-vip="${esc(p.id)}" title="Make ${esc(p.name)} the VIP">♛</button>`:''}${canEdit()&&p.id!==myId?`<button class="kick" data-kick="${esc(p.id)}" title="Kick ${esc(p.name)}">✕</button>`:''}</li>`).join('');
