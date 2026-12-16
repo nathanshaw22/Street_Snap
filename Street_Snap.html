@@ -40,6 +40,10 @@ label.ck{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer;f
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .nofs #fsBtn,.nofs #lobFs{display:none}
+.capbtn{display:grid;justify-items:center;gap:1px;font-size:14px;min-height:38px;padding:6px 14px;line-height:1.25;background:rgba(139,92,246,.18);border-color:var(--purple);color:var(--ink)}
+.capbtn small{font-size:12px;font-weight:500;color:var(--mute)}
+.capbtn.on{background:rgba(47,208,138,.15);border-color:var(--ok);cursor:default}
+body.tvhost .capbtn{display:none!important}
 .ver{position:fixed;left:10px;bottom:8px;z-index:5;font-size:11px;font-weight:600;color:var(--mute);opacity:.6;pointer-events:none;letter-spacing:.04em}
 .joinurl{display:none;font-weight:800;font-size:15px;background:var(--soft);border-radius:10px;padding:4px 10px;word-break:break-all}
 body.tvhost .joinurl{display:block;font-size:24px;line-height:1.2;padding:8px 14px;text-align:center}
@@ -194,6 +198,7 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
           <div class="row"><input id="sugC" list="cityList" placeholder="Suggest any city" autocomplete="off"><button id="sugCGo">Add</button></div>
           <datalist id="cityList"></datalist>
           <button class="sm" id="sugView">View suggestions</button>
+          <button class="capbtn" data-cap hidden></button>
         </div>
       </div>
     </aside>
@@ -212,7 +217,7 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
             <label>Photos to submit<select name="photos"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="0">Unlimited</option></select></label>
             <label>Time saves each<select name="saves"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="99">Unlimited</option></select></label>
             <label>Each save adds<select name="saveSec"><option value="10">+10 s</option><option value="15">+15 s</option><option value="30">+30 s</option><option value="60">+60 s</option></select></label>
-            <label>Pick time<select name="pick"><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label>
+            <label>Pick time<select name="pick"><option value="15">15 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">1 min</option></select></label>
             <label>Vote time<select name="vote"><option value="30">30 s</option><option value="45">45 s</option><option value="60">1 min</option><option value="90">90 s</option><option value="0">No limit</option></select></label>
           </div>
         </div>
@@ -278,6 +283,7 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
 <section id="s-pvote" class="screen stage2" hidden>
   <div class="vhead"><small id="qRound"></small><h1 id="qTitle" class="gtext">Vote for a prompt</h1><div class="timer" id="qTimer">--:--</div></div>
   <p class="status" id="pvStatus"></p>
+  <button class="capbtn" data-cap hidden></button>
   <div class="ballot" id="ballot"></div>
   <p class="credit" id="photoCredit" hidden>City photos from <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)</p>
   <button id="endPV" hidden>End vote</button>
@@ -653,7 +659,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const VERSION='0.7.2';
+const VERSION='0.8.0';
 const PREFIX='streetsnap-v3-';
 const COLORS=['#4d6bff','#ff6a3d','#16a36a','#9b3fd6','#d9a000','#e0373b','#0f8fb3','#d6407f'];
 const INTRO_MS=6000,GRACE_MS=1500,PVOTE_MS=25000,MAX_UNLIMITED=20;
@@ -856,9 +862,9 @@ const UREGIONS={ne:'Northeast',mw:'Midwest',s:'South',w:'West'};
 /* ---------- Standard prompts ---------- */
 const STD=['Strangest Person','Best Landscape','Funniest Moment','Strangest Item','Best Album Cover','Most Interesting Vehicle','Funniest Advertisement','Coolest Building'];
 const PRESETS={
-  classic:{name:'Classic',desc:'3 rounds · 3 min|(1) +30s save',v:{rounds:3,shoot:180,photos:2,saves:1,saveSec:30,pick:20,vote:45}},
-  marathon:{name:'Marathon',desc:'10 rounds · 3 min|(2) +30s saves',v:{rounds:10,shoot:180,photos:2,saves:2,saveSec:30,pick:20,vote:45}},
-  speed:{name:'Speed',desc:'10 rounds · 90 s|(1) +10s save',v:{rounds:10,shoot:90,photos:1,saves:1,saveSec:10,pick:20,vote:30}},
+  classic:{name:'Classic',desc:'3 rounds · 3 min|(1) +30s save',v:{rounds:3,shoot:180,photos:2,saves:1,saveSec:30,pick:30,vote:45}},
+  marathon:{name:'Marathon',desc:'10 rounds · 3 min|(2) +30s saves',v:{rounds:10,shoot:180,photos:2,saves:2,saveSec:30,pick:30,vote:45}},
+  speed:{name:'Speed',desc:'10 rounds · 90 s|(1) +10s save',v:{rounds:10,shoot:90,photos:1,saves:1,saveSec:10,pick:30,vote:30}},
   custom:{name:'Custom',desc:'Your own mix|any timing',v:null}
 };
 const PKEYS=['rounds','shoot','photos','saves','saveSec','pick','vote'];
@@ -972,19 +978,23 @@ function confetti(){
 let myId=ss.get('ss-id');if(!myId){myId=rid(10);ss.set('ss-id',myId)}
 let myName='',isHost=false,peer=null,hostConn=null,S=null,H=null,kicked=false;
 const conns=new Map();
-const G={};const mine={};const X={};
+const G={};const mine={};const X={};const ORDER={};const GT={};let ackRound=-1;
+const PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><rect width="160" height="100" fill="#17123b"/><text x="80" y="55" fill="#a59fd6" font-family="sans-serif" font-size="10" text-anchor="middle">Loading photo…</text></svg>');
+const imgOf=e=>(G[e]&&G[e].img)||'';
+function photoArrived(){if(!S)return;const o=ORDER[S.round];if(S.phase==='vote'&&o&&ackRound!==S.round&&o.every(imgOf)){ackRound=S.round;send({t:'loaded'})}if(S.phase==='vote')renderVote()}
 const DEFAULTS={preset:'classic',...PRESETS.classic.v,regions:Object.keys(REGIONS),uregions:Object.keys(UREGIONS),map:'world',same:true,mystery:false,spread:4023,std:STD.map((_,i)=>i),pp:true,pac:false,cvote:false,myprompts:'',places:'',key:''};
 
 /* ---------- Host logic ---------- */
 function newHost(code,tv){
   let saved={};try{saved=JSON.parse(ls.get('ss-settings8')||'{}')}catch(e){}
-  return {code,tv:!!tv,vip:null,teaser:[],phase:'lobby',round:0,settings:{...DEFAULTS,...saved},players:new Map(),prompt:'',pwin:0,cwin:0,locs:{},deadline:null,timer:null,sug:{p:[],c:[]},sugUsed:new Set(),cq:[],steps:[],paused:false,pauseLeft:0,honkT:new Map(),
+  if(saved.pick!=null&&![15,30,45,60].includes(+saved.pick))saved.pick=30;
+  return {code,tv:!!tv,vip:null,teaser:[],imgs:new Map(),needT:new Map(),loaded:new Set(),vwait:false,phase:'lobby',round:0,settings:{...DEFAULTS,...saved},players:new Map(),prompt:'',pwin:0,cwin:0,locs:{},deadline:null,timer:null,sug:{p:[],c:[]},sugUsed:new Set(),cq:[],steps:[],paused:false,pauseLeft:0,honkT:new Map(),
     pitches:new Map(),pready:new Set(),ballot:[],pvotes:new Map(),subs:new Map(),ready:new Set(),locked:new Set(),shots:new Map(),extras:new Map(),votes:new Map(),saves:new Map(),items:[],results:null,history:[],bagP:[],bagC:[]};
 }
 function fixVip(){if(!H.tv)return;const v=H.players.get(H.vip);if(!v||!v.on){const n=active()[0];H.vip=n?n.id:null}}
 function pub(){
   const lim=+H.settings.saves;fixVip();
-  return {code:H.code,host:myId,tv:H.tv,vip:H.vip,phase:H.phase,round:H.round,total:H.settings.rounds,settings:H.settings,prompt:H.prompt,pwin:H.pwin,locs:H.locs,
+  return {code:H.code,host:myId,tv:H.tv,vip:H.vip,vwait:H.phase==='vote'&&H.vwait,phase:H.phase,round:H.round,total:H.settings.rounds,settings:H.settings,prompt:H.prompt,pwin:H.pwin,locs:H.locs,
     ballot:H.phase==='pvote'||H.phase==='cvote'?H.ballot.map(b=>({id:b.id,text:b.text,src:b.src,wt:b.city?b.city.wt||wikiTitle(b.city):undefined})):null,paused:H.paused,cwin:H.cwin,
     sug:{p:H.sug.p.map(x=>({t:x.t,by:x.by,name:x.name})),c:H.sug.c.map(x=>({t:x.t,by:x.by,name:x.name}))},
     live:H.phase==='pvote'||H.phase==='cvote'?Object.fromEntries(H.pvotes):H.phase==='vote'?Object.fromEntries(H.votes):null,
@@ -1003,7 +1013,7 @@ function draw(bag,pool){if(!H[bag].length)H[bag]=shuffle(pool);return H[bag].pop
 const pickCity=()=>{const c=H.cq.length?H.cq.pop():draw('bagC',cityPool());return {n:c.n,c:c.c,lat:c.lat,lng:c.lng,small:c.small?1:0,wt:wikiTitle(c)}};
 const active=()=>[...H.players.values()].filter(p=>p.on);
 function setTimer(ms,fn,grace=0){clearTimeout(H.timer);H.deadline=ms>0?Date.now()+ms:null;if(ms>0)H.timer=setTimeout(fn,ms+grace)}
-function startGame(){for(const p of H.players.values())p.score=0;H.history=[];H.round=0;H.bagP=[];H.bagC=[];H.saves=new Map();H.sugUsed=new Set();H.cq=shuffle(H.sug.c.map(sugCity).filter(Boolean));nextRound()}
+function startGame(){H.imgs=new Map();for(const p of H.players.values())p.score=0;H.history=[];H.round=0;H.bagP=[];H.bagC=[];H.saves=new Map();H.sugUsed=new Set();H.cq=shuffle(H.sug.c.map(sugCity).filter(Boolean));nextRound()}
 function nextRound(){
   H.round++;H.teaser=[];H.prompt='';H.pwin=0;H.cwin=0;H.paused=false;H.pauseLeft=0;H.pitches=new Map();H.pready=new Set();H.ballot=[];H.pvotes=new Map();
   H.subs=new Map();H.ready=new Set();H.locked=new Set();H.shots=new Map();H.extras=new Map();H.votes=new Map();H.items=[];H.results=null;
@@ -1048,19 +1058,25 @@ function endShoot(){
 function endPick(){
   if(H.phase!=='pick')return;clearTimeout(H.timer);
   const all=[];for(const [owner,arr] of H.subs)for(const s of arr)all.push({owner,...s});
-  H.items=shuffle(all).map((s,i)=>({eid:H.round+'-'+i,owner:s.owner,img:s.img,cap:s.cap,loc:s.loc}));
-  const items=H.items.map(i=>({eid:i.eid,img:i.img,cap:i.cap}));
-  for(const p of H.players.values())sendTo(p.id,{t:'gallery',round:H.round,items,mine:H.items.filter(i=>i.owner===p.id).map(i=>i.eid)});
-  if(H.tv)onMsg({t:'gallery',round:H.round,items,mine:[]});
-  if(voters().length){H.phase='vote';setTimer(+H.settings.vote*1000,endVote,800);push()}else{H.phase='vote';endVote()}
+  H.items=shuffle(all).map(s=>({eid:s.eid,owner:s.owner,cap:s.cap,loc:s.loc}));
+  for(const p of H.players.values())sendTo(p.id,galleryMsg(p.id));
+  if(H.tv)onMsg(galleryMsg(null));
+  H.loaded=new Set();
+  if(voters().length){H.phase='vote';H.vwait=true;H.deadline=null;clearTimeout(H.timer);H.timer=setTimeout(startVoteClock,VWAIT_MS);push()}else{H.phase='vote';endVote()}
 }
+const VWAIT_MS=20000;
+function startVoteClock(){if(H.phase!=='vote'||!H.vwait)return;H.vwait=false;setTimer(+H.settings.vote*1000,endVote,800);push()}
+function galleryMsg(pid){return {t:'gallery',round:H.round,items:H.items.map(i=>({eid:i.eid,cap:i.cap})),mine:H.items.filter(i=>i.owner===pid).map(i=>i.eid)}}
+/* One photo per message, so a slow or lost message only affects that photo */
+function sendImg(eid,from){const x=H.imgs.get(eid);if(!x)return;const m={t:'img',round:H.round,eid,img:x.img,cap:x.cap};
+  for(const p of H.players.values())if(p.id!==from)sendTo(p.id,m);if(H.tv)onMsg(m)}
 const voters=()=>active().filter(p=>H.items.some(i=>i.owner!==p.id));
 const PTS=[3,2,1];
 function extrasMsg(){const items=[];for(const [pid,arr] of H.extras){const p=H.players.get(pid);for(const it of arr)items.push({name:p?p.name:'?',...it})}return {t:'extras',round:H.round,items}}
 const needVotes=pid=>Math.min(3,H.items.filter(i=>i.owner!==pid).length);
 const votedFull=pid=>{const a=H.votes.get(pid);return !!a&&a.length>=needVotes(pid)&&a.length>0};
 function endVote(){
-  if(H.phase!=='vote')return;clearTimeout(H.timer);H.deadline=null;
+  if(H.phase!=='vote')return;clearTimeout(H.timer);H.deadline=null;H.vwait=false;
   const count={};for(const arr of H.votes.values())arr.forEach((e,i)=>{count[e]=(count[e]||0)+(PTS[i]||0)});
   for(const i of H.items){const p=H.players.get(i.owner);if(p)p.score+=count[i.eid]||0}
   const top=Math.max(0,...H.items.map(i=>count[i.eid]||0));
@@ -1089,7 +1105,7 @@ function hostHandle(pid,m,conn){
     if(H.phase!=='lobby'&&H.phase!=='final'&&!H.settings.same&&!H.locs[m.id])H.locs[m.id]=pickCity();
     push();if(isNew&&H.phase==='lobby')sendAll({t:'fx',k:'join',name:p.name});
     if(H.phase==='reveal')sendTo(m.id,extrasMsg());
-    if((H.phase==='vote'||H.phase==='reveal')&&H.items.length)sendTo(m.id,{t:'gallery',round:H.round,items:H.items.map(i=>({eid:i.eid,img:i.img,cap:i.cap})),mine:H.items.filter(i=>i.owner===m.id).map(i=>i.eid)});
+    if((H.phase==='vote'||H.phase==='reveal')&&H.items.length){sendTo(m.id,galleryMsg(m.id));for(const i of H.items){const x=H.imgs.get(i.eid);if(x)sendTo(m.id,{t:'img',round:H.round,eid:i.eid,img:x.img,cap:x.cap})}}
     return;
   }
   if(!pid||!H.players.has(pid))return;
@@ -1105,13 +1121,22 @@ function hostHandle(pid,m,conn){
   }else if(m.t==='picks'&&H.phase==='pick'){
     const max=maxPhotos(H.settings),list=Array.isArray(m.items)?m.items.slice(0,max):[],out=[];let size=0;
     for(const it of list){const img=safeImg(it&&it.img);if(!img)continue;size+=img.length;if(size>16e6)break;const l=it.loc||{};
-      out.push({img,cap:clean(it.cap,100),loc:{n:clean(l.n,40),c:clean(l.c,40),lat:+l.lat||0,lng:+l.lng||0}})}
-    H.subs.set(pid,out);H.locked.add(pid);push();checkDone();
+      let eid=typeof it.eid==='string'&&new RegExp('^'+H.round+'-[a-z0-9]{4,12}$').test(it.eid)?it.eid:H.round+'-'+rid(8);
+      const prev=H.imgs.get(eid);if(prev&&prev.owner!==pid)eid=H.round+'-'+rid(8);
+      out.push({eid,img,cap:clean(it.cap,100),loc:{n:clean(l.n,40),c:clean(l.c,40),lat:+l.lat||0,lng:+l.lng||0}})}
+    H.subs.set(pid,out);H.locked.add(pid);
+    for(const it of out){const prev=H.imgs.get(it.eid);if(prev&&prev.img===it.img)continue;H.imgs.set(it.eid,{owner:pid,img:it.img,cap:it.cap});sendImg(it.eid,pid)}
+    push();checkDone();
   }else if(m.t==='extras'&&(H.phase==='pick'||H.phase==='vote')){
     const out=[];let size=0;
-    for(const it of (Array.isArray(m.items)?m.items:[]).slice(0,40)){const img=safeImg(it&&it.img);if(!img)continue;size+=img.length;if(size>15e6)break;const l=it.loc||{};
+    for(const it of (Array.isArray(m.items)?m.items:[]).slice(0,40)){const img=safeImg(it&&it.img);if(!img)continue;size+=img.length;if(size>8e6)break;const l=it.loc||{};
       out.push({img,cap:clean(it.cap,100),loc:{n:clean(l.n,40),c:clean(l.c,40),lat:+l.lat||0,lng:+l.lng||0}})}
     H.extras.set(pid,out);
+  }else if(m.t==='loaded'&&H.phase==='vote'){
+    H.loaded.add(pid);if(H.vwait&&voters().every(p=>H.loaded.has(p.id)))startVoteClock();
+  }else if(m.t==='need'&&Array.isArray(m.eids)){
+    const now=Date.now();if((H.needT.get(pid)||0)>now-1500)return;H.needT.set(pid,now);
+    for(const e of m.eids.slice(0,6)){const x=H.imgs.get(e);if(x)sendTo(pid,{t:'img',round:+String(e).split('-')[0],eid:e,img:x.img,cap:x.cap})}
   }else if(m.t==='unlock'&&H.phase==='pick'){
     H.locked.delete(pid);push();
   }else if(m.t==='vote'&&H.phase==='vote'){
@@ -1153,6 +1178,7 @@ function hostHandle(pid,m,conn){
 function cleanSettings(st){
   const o={...H.settings};
   for(const k of PKEYS){const v=+st[k];if(isFinite(v)&&v>=0&&v<=1000)o[k]=v}
+  if(![15,30,45,60].includes(+o.pick))o.pick=30;
   if([1609,4023,8047].includes(+st.spread))o.spread=+st.spread;
   for(const k of ['same','cvote','pac','pp'])o[k]=!!st[k];
   o.map=st.map==='usa'?'usa':'world';
@@ -1210,10 +1236,10 @@ function relayConnect(){
         const parts={},handlers=[],subs=new Set();
         const Rl={handlers,
           on(fn){handlers.push(fn)},
-          sub(t){if(!subs.has(t)){subs.add(t);cl.subscribe(t)}},
-          pub(t,obj){const str=JSON.stringify(obj);if(str.length<=CHUNK){cl.publish(t,str);return}
-            const id=rid(8),n=Math.ceil(str.length/CHUNK);for(let i=0;i<n;i++)cl.publish(t,JSON.stringify({_c:id,i,n,d:str.slice(i*CHUNK,(i+1)*CHUNK)}))}};
-        cl.on('connect',()=>{for(const t of subs)cl.subscribe(t)});
+          sub(t){if(!subs.has(t)){subs.add(t);cl.subscribe(t,{qos:1})}},
+          pub(t,obj){const str=JSON.stringify(obj);if(str.length<=CHUNK){cl.publish(t,str,{qos:1});return}
+            const id=obj&&obj.t==='img'&&typeof obj.eid==='string'?'i'+obj.eid.slice(0,20)+str.length:rid(8),n=Math.ceil(str.length/CHUNK);for(let i=0;i<n;i++)cl.publish(t,JSON.stringify({_c:id,i,n,d:str.slice(i*CHUNK,(i+1)*CHUNK)}),{qos:1})}};
+        cl.on('connect',()=>{for(const t of subs)cl.subscribe(t,{qos:1})});
         cl.on('message',(topic,buf)=>{let o;try{o=JSON.parse(buf.toString())}catch(e){return}
           if(o&&o._c){if(!(o.n>0&&o.n<400))return;const pt=parts[o._c]||(parts[o._c]={n:o.n,got:0,d:[]});if(pt.d[o.i]==null){pt.d[o.i]=o.d;pt.got++}
             if(pt.got<pt.n)return;delete parts[o._c];try{o=JSON.parse(pt.d.join(''))}catch(e){return}}
@@ -1298,7 +1324,8 @@ function send(m){if(isHost)hostHandle(myId,m);else if(hostConn&&hostConn.open)ho
 function onMsg(m){
   if(!m||typeof m!=='object')return;
   if(m.t==='state'&&!isHost)applyState(m.s);
-  else if(m.t==='gallery'){if(Array.isArray(m.items))for(const i of m.items)if(i&&typeof i.eid==='string')G[i.eid]={img:safeImg(i.img),cap:clean(i.cap,100)};mine[m.round]=Array.isArray(m.mine)?m.mine:[];if(S)render()}
+  else if(m.t==='img'){if(typeof m.eid!=='string')return;const img=safeImg(m.img);if(!img)return;G[m.eid]={img,cap:clean(m.cap,100)};for(const el of $$('img[data-eid]'))if(el.dataset.eid===m.eid){el.src=img;el.classList.remove('ldg')}photoArrived()}
+  else if(m.t==='gallery'){if(Array.isArray(m.items)){ORDER[m.round]=[];GT[m.round]=Date.now();for(const i of m.items)if(i&&typeof i.eid==='string'){ORDER[m.round].push(i.eid);G[i.eid]={img:(G[i.eid]&&G[i.eid].img)||safeImg(i.img),cap:clean(i.cap,100)}}}photoArrived();mine[m.round]=Array.isArray(m.mine)?m.mine:[];if(S)render()}
   else if(m.t==='extras'){if(Array.isArray(m.items))X[m.round]=m.items.map(i=>({name:clean(i.name),img:safeImg(i.img),cap:clean(i.cap,100),loc:i.loc&&typeof i.loc==='object'?{n:clean(i.loc.n,40),c:clean(i.loc.c,40),lat:+i.loc.lat||0,lng:+i.loc.lng||0}:null}));if(S)render()}
   else if(m.t==='kicked'){kicked=true;cover('Removed','The host removed you from the game.',true)}
   else if(m.t==='fx'){
@@ -1324,12 +1351,12 @@ function onPhase(ph,prev){
   $('#urgent').hidden=true;$('#big').hidden=true;
   if(ph==='pick'&&ed&&!$('#ed').hidden)edSubmit(true);
   if(ph!=='shoot'&&ph!=='intro'&&ph!=='pick')closeEditor();
-  if(ph==='lobby'){for(const k in G)delete G[k];for(const k in mine)delete mine[k];for(const k in X)delete X[k];albumKey='';vgalKey='';revealKey='';finalKey=''}
+  if(ph==='lobby'){for(const k in ORDER)delete ORDER[k];ackRound=-1;for(const k in G)delete G[k];for(const k in mine)delete mine[k];for(const k in X)delete X[k];albumKey='';vgalKey='';revealKey='';finalKey=''}
   if(ph==='pvote'||ph==='cvote'){const v=$('#s-pvote .vhead');v.classList.remove('swap');void v.offsetWidth;v.classList.add('swap');sfx.whoosh()}
   if(ph==='intro'){resetShoot();playIntro(S.remain)}
   if(ph==='shoot'){if(prev==='intro'){slam('<div class="h">GO!</div>','go',800);sfx.go()}}
   if(ph==='pick'){startPick();if(prev==='shoot'){slam('<div class="k">TIME\'S UP</div><div class="h">Pick your best</div>','',1100);sfx.whoosh()}}
-  if(ph==='vote'){slam('<div class="h">Vote!</div>','',1000);sfx.whoosh()}
+  if(ph==='vote'){slam('<div class="h">Vote!</div>','',1000);sfx.whoosh();photoArrived()}
 }
 function playIntro(remain){
   const start=performance.now()-(INTRO_MS-(remain??INTRO_MS)),l=myLoc(),place=placeName(l,S.settings.mystery);
@@ -1351,6 +1378,7 @@ function render(){
   $('#corner').hidden=ph==='lobby';$('#hostEnd').hidden=!ctl()||ph==='lobby';if(ph!=='shoot')$('#ext').hidden=true;$('#hCode').hidden=false;$('#hCode').textContent='ROOM '+S.code;$('#cLeave').hidden=false;
   if(ph!=='shoot')shotModeOff();document.body.classList.toggle('guest',!canEdit());
   if((ph==='pvote'||ph==='cvote')&&!tvHost())warmUp();
+  capBtns();
   const tvs=tvHost()&&['intro','shoot','pick'].includes(ph);
   if(tvs)renderTV();else ({lobby:renderLobby,pvote:renderPVote,cvote:renderPVote,intro:renderShoot,shoot:renderShoot,pick:renderPick,vote:renderVote,reveal:renderReveal,final:renderFinal}[ph]||(()=>{}))();
   $('#tvTimer').hidden=!tvs;$('#ver').hidden=!(ph==='lobby'||ph==='final');
@@ -1688,7 +1716,14 @@ function keyViewer(base){
 let capStream=null,capVideo=null;
 const canCapture=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const capOn=()=>!!(capStream&&capStream.active);
-function capUI(){if(capOn()&&S&&!useKey())setHint('')}
+function capUI(){if(capOn()&&S&&!useKey())setHint('');capBtns()}
+/* Share the tab before the round starts, so the browser's sharing prompt never interrupts seeking */
+function capBtns(){
+  const show=canCapture()&&!tvHost()&&!!S&&['lobby','pvote','cvote','intro'].includes(S.phase),on=capOn();
+  for(const b of $$('[data-cap]')){b.hidden=!show;b.classList.toggle('on',on);b.disabled=on;
+    b.innerHTML=on?'<b>✓ Capture ready</b>':'<b>📷 Turn on Capture now</b><small>Share this tab once so snapping is instant</small>'}
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-cap]')&&!capOn())ensureCapture()});
 
 async function ensureCapture(){
   if(capOn())return true;if(!canCapture())return false;
@@ -1848,7 +1883,9 @@ function startPick(){
   if(!snaps.length)lockIn(true);
 }
 function lockIn(auto){
-  const items=snaps.filter(s=>picked.has(s.sid)).map(s=>({img:s.out,cap:s.cap,loc:s.loc}));
+  const sel=snaps.filter(s=>picked.has(s.sid));
+  for(const s of sel){if(!s.eid||s.eidImg!==s.out){s.eid=S.round+'-'+rid(8);s.eidImg=s.out}G[s.eid]={img:s.net||s.out,cap:s.cap}}
+  const items=sel.map(s=>({eid:s.eid,img:s.net||s.out,cap:s.cap,loc:s.loc}));
   send({t:'picks',items});
   send({t:'extras',items:snaps.filter(s=>!picked.has(s.sid)).map(s=>({img:s.lite||s.out,cap:s.cap,loc:s.loc}))});
   locked=true;if(!auto)sfx.pop();if(S.phase==='pick')renderPick();
@@ -1981,16 +2018,18 @@ function exportEdit(){
     x.putImageData(d,0,0)}
   if(ed.vig){const R=Math.hypot(cv.width,cv.height)/2,gr=x.createRadialGradient(cv.width/2,cv.height/2,R*.5,cv.width/2,cv.height/2,R);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gr;x.fillRect(0,0,cv.width,cv.height)}
   const out=cv.toDataURL('image/jpeg',.92);
-  const k=Math.min(1,1280/Math.max(cv.width,cv.height)),lc=document.createElement('canvas');lc.width=Math.round(cv.width*k);lc.height=Math.round(cv.height*k);
+  const k=Math.min(1,1024/Math.max(cv.width,cv.height)),lc=document.createElement('canvas');lc.width=Math.round(cv.width*k);lc.height=Math.round(cv.height*k);
   const lx=lc.getContext('2d');lx.imageSmoothingQuality='high';lx.drawImage(cv,0,0,lc.width,lc.height);
   const k2=Math.min(1,200/Math.max(cv.width,cv.height)),tc=document.createElement('canvas');tc.width=Math.max(1,Math.round(cv.width*k2));tc.height=Math.max(1,Math.round(cv.height*k2));tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);
-  return {out,lite:lc.toDataURL('image/jpeg',.82),tiny:tc.toDataURL('image/jpeg',.5)};
+  const kn=Math.min(1,1600/Math.max(cv.width,cv.height)),nc=document.createElement('canvas');nc.width=Math.round(cv.width*kn);nc.height=Math.round(cv.height*kn);
+  const nx=nc.getContext('2d');nx.imageSmoothingQuality='high';nx.drawImage(cv,0,0,nc.width,nc.height);
+  return {out,net:nc.toDataURL('image/jpeg',.85),lite:lc.toDataURL('image/jpeg',.72),tiny:tc.toDataURL('image/jpeg',.5)};
 }
 function edSubmit(auto){
   if(!ed||!S||(S.phase!=='shoot'&&S.phase!=='pick'))return;
   const existing=snaps.find(s=>s.sid===ed.sid);
-  const {out,lite,tiny}=exportEdit(),l=ed.loc||(view&&view.loc)||myLoc()||{};
-  const rec={sid:ed.sid,src:ed.src,out,lite,f:ed.f,a:ed.a,vig:ed.vig,c:{...ed.c},cap:clean($('#cap').value,100),loc:{n:l.n,c:l.c,lat:l.lat,lng:l.lng}};
+  const {out,net,lite,tiny}=exportEdit(),l=ed.loc||(view&&view.loc)||myLoc()||{};
+  const rec={sid:ed.sid,src:ed.src,out,net,lite,f:ed.f,a:ed.a,vig:ed.vig,c:{...ed.c},cap:clean($('#cap').value,100),loc:{n:l.n,c:l.c,lat:l.lat,lng:l.lng}};
   if(existing)snaps[snaps.indexOf(existing)]=rec;else{snaps.push(rec);if(S.tv&&S.phase==='shoot')send({t:'thumb',img:tiny})}
   closeEditor();sfx.pop();renderRollTile();sendCount();
   if(S.phase==='pick'){if(locked)lockIn(true);else renderPick()}
@@ -2006,16 +2045,17 @@ const isMine=e=>(mine[S.round]||[]).includes(e);
 const RANKS=['1st','2nd','3rd'];
 function renderVote(){
   $('#vRound').textContent=roundLabel();$('#vText').textContent=S.prompt;
-  const eids=Object.keys(G).filter(k=>k.split('-')[0]===String(S.round)),key=S.round+':'+eids.join(',');
+  const eids=(ORDER[S.round]||[]).length?ORDER[S.round]:Object.keys(G).filter(k=>k.split('-')[0]===String(S.round)),key=S.round+':'+eids.join(',');
   const need=Math.min(3,eids.filter(e=>!isMine(e)).length);
   if(key!==vgalKey){vgalKey=key;
-    $('#vgal').innerHTML=eids.map((e,i)=>{const g=G[e],my=isMine(e);return `<div class="shot${my?' mine':''}" data-e="${esc(e)}" style="animation-delay:${i*80}ms"><span class="rk" hidden></span><span class="num">${i+1}</span><img src="${esc(g.img)}" alt="A snap"><div class="meta">${g.cap?`<div class="cap">${esc(g.cap)}</div>`:''}<div class="row">${my?'<span class="small mute">Your snap</span>':`<span class="rbtns">${RANKS.slice(0,need).map((r,k)=>`<button class="rb" data-e="${esc(e)}" data-r="${k}" title="${3-k} point${k===2?'':'s'}">${r}</button>`).join('')}</span>`}<span class="vstack" data-vs="${esc(e)}"></span></div></div></div>`}).join('');
+    $('#vgal').innerHTML=eids.map((e,i)=>{const g=G[e]||{},my=isMine(e);return `<div class="shot${my?' mine':''}" data-e="${esc(e)}" style="animation-delay:${i*80}ms"><span class="rk" hidden></span><span class="num">${i+1}</span><img src="${esc(g.img||PH)}" data-eid="${esc(e)}" class="${g.img?'':'ldg'}" alt="A snap"><div class="meta">${g.cap?`<div class="cap">${esc(g.cap)}</div>`:''}<div class="row">${my?'<span class="small mute">Your snap</span>':`<span class="rbtns">${RANKS.slice(0,need).map((r,k)=>`<button class="rb" data-e="${esc(e)}" data-r="${k}" title="${3-k} point${k===2?'':'s'}">${r}</button>`).join('')}</span>`}<span class="vstack" data-vs="${esc(e)}"></span></div></div></div>`}).join('');
   }
   for(const el of $$('#vgal .shot')){const r=myRanks.indexOf(el.dataset.e);el.classList.toggle('pick',r>=0);const b=el.querySelector('.rk');b.hidden=r<0;if(r>=0)b.textContent=`${RANKS[r]} · ${PTS[r]} pt${PTS[r]===1?'':'s'}`}
   for(const b of $$('#vgal .rb'))b.classList.toggle('on',myRanks[+b.dataset.r]===b.dataset.e);
   const n=onPlayers().filter(p=>p.voted).length;let done=0;while(done<3&&myRanks[done])done++;
-  if(tvHost()){$('#vStatus').textContent=`Rank your favourites on your phone · ${onPlayers().filter(p=>p.voted).length}/${onPlayers().length} done`;$('#endVote').hidden=true;renderLive('#vgal');return}
-  $('#vStatus').textContent=(done>=need?'Ranked ✓':`Rank your top ${need} · `+PTS.slice(0,need).map((p,i)=>`${RANKS[i]} = ${p}`).join(', '))+` · ${n}/${onPlayers().length} done`;
+  const o=ORDER[S.round]||[],have=o.filter(imgOf).length,wait=S.vwait?` · loading photos ${have}/${o.length}, the timer starts when everyone has them`:'';
+  if(tvHost()){$('#vStatus').textContent=(S.vwait?`Loading everyone's photos… `:'')+`Rank your favourites on your phone · ${onPlayers().filter(p=>p.voted).length}/${onPlayers().length} done`;$('#endVote').hidden=true;renderLive('#vgal');return}
+  $('#vStatus').textContent=(done>=need?'Ranked ✓':`Rank your top ${need} · `+PTS.slice(0,need).map((p,i)=>`${RANKS[i]} = ${p}`).join(', '))+` · ${n}/${onPlayers().length} done`+wait;
   $('#endVote').hidden=!ctl();
   renderLive('#vgal');
 }
@@ -2045,7 +2085,7 @@ $('#endVote').addEventListener('click',()=>hostAction('endVote'));
 let revealKey='',revealDone=false;
 function shotCard(r,veil){
   const g=G[r.eid]||{};
-  return `<div class="shot${veil?' veil':''}${r.win&&!veil?' win':''}" data-e="${esc(r.eid)}"><img src="${esc(g.img||'')}" alt="Snap by ${esc(r.name)}"><div class="meta">
+  return `<div class="shot${veil?' veil':''}${r.win&&!veil?' win':''}" data-e="${esc(r.eid)}"><img src="${esc(g.img||PH)}" data-eid="${esc(r.eid)}" alt="Snap by ${esc(r.name)}"><div class="meta">
     <div class="row" style="margin-top:0">${r.win?'<span class="crown">Round winner</span>':''}<b>${esc(r.name)}</b><span class="votes" style="margin-left:auto">${r.votes} pt${r.votes===1?'':'s'}</span></div>
     ${r.cap?`<div class="cap">${esc(r.cap)}</div>`:''}
     <div class="row"><span class="small mute">${esc(placeName(r.loc,false))}</span><a href="${esc(mapsLink(r.loc))}" target="_blank" rel="noopener">Visit spot</a>${g.img?`<a href="${esc(g.img)}" download="street-snap-${esc(r.eid)}.jpg">Download</a>`:''}</div>
@@ -2106,6 +2146,13 @@ function renderFinal(){
 $('#album').addEventListener('click',e=>{const img=e.target.closest('img');if(img)openLb(img.src)});
 $('#again').addEventListener('click',()=>hostAction('again'));
 
+/* Photos that haven't arrived after a while are requested again (a lost relay message only costs that photo) */
+setInterval(()=>{
+  if(!S||isHost||!['vote','reveal','final'].includes(S.phase))return;
+  const rounds=S.phase==='final'?Object.keys(ORDER):[String(S.round)],miss=[];
+  for(const r of rounds){if(Date.now()-(GT[r]||0)<5000)continue;for(const e of ORDER[r]||[])if(!imgOf(e))miss.push(e)}
+  if(miss.length)send({t:'need',eids:miss.slice(0,6)});
+},2500);
 /* ---------- Clock & time cues ---------- */
 function openLb(src){$('#lbImg').src=src;$('#lb').hidden=false}
 $('#lb').addEventListener('click',()=>$('#lb').hidden=true);

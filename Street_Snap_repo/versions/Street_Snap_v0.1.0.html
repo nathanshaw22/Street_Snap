@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Street Snap</title>
+<meta name="description" content="A party game for friends: drop into a random city on Street View, hunt for the shot that best fits the prompt, then vote on each other's snaps.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1ff,#0b1030);--card:light-dark(#fff,#161d45);--ink:light-dark(#0f1430,#eef1ff);--mute:light-dark(#555d86,#a9b1dc);--blue:#2340d8;--soft:light-dark(#dfe5ff,#232c66);--hot:#ff6a3d;--line:light-dark(#d3d9f5,#2c3675);--ok:#16a36a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{line-height:1.08;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:12px 18px;min-height:44px;font-weight:700;background:var(--soft);color:var(--ink)}
+button.go{background:var(--hot);color:#fff}button.blue{background:var(--blue);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input,select,textarea{font-size:16px;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+label.ck{display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer}
+.card{background:var(--card);border-radius:18px;padding:20px;border:2px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.mute{color:var(--mute)}.small{font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;align-items:center;gap:14px;min-height:64px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.logo svg{width:34px;height:34px}
+.chip{background:rgba(255,255,255,.16);border-radius:99px;padding:6px 14px;font-weight:700;font-size:14px}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.16);color:#fff;min-height:40px;padding:8px 14px}
+</style>
+<header><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="9" width="34" height="25" rx="6" fill="#fff"/><rect x="13" y="5" width="14" height="7" rx="2" fill="#fff"/><circle cx="20" cy="21.5" r="8" fill="#2340d8"/><circle cx="20" cy="21.5" r="4" fill="#ff6a3d"/></svg>Street Snap</div>
+  <span class="chip" id="hCode" hidden></span>
+  <span class="sp"></span>
+  <span class="chip" id="hMe" hidden></span>
+  <button id="leave" hidden>Leave</button>
+</div></header>
+
+<style>
+#s-home{background:var(--blue);color:#fff;padding:28px 0 56px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;align-items:center}
+.hero h1{font-size:clamp(36px,6vw,58px);font-weight:800;letter-spacing:-.03em}
+.hero p{font-size:18px;max-width:34em;opacity:.92}
+.art{width:100%;height:auto;border-radius:22px;display:block}
+.join{background:var(--card);color:var(--ink);border-radius:20px;padding:22px;margin-top:22px;display:grid;gap:14px;max-width:520px}
+.join .row{display:flex;gap:10px;flex-wrap:wrap}
+.join .row>*{flex:1 1 160px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px}.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
+.err{color:#e0373b;font-weight:500;min-height:1.5em}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:40px}
+.how div{background:rgba(255,255,255,.1);border-radius:16px;padding:16px}
+.how b{display:block;font-size:18px;margin-bottom:4px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.art{max-height:260px;object-fit:cover}}
+</style>
+<section id="s-home" class="screen"><div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Go anywhere. Find the shot. Win the vote.</h1>
+      <p>You and your friends drop into a random city on Street View. Hunt down the snap that best fits the prompt, then vote on each other's finds.</p>
+      <div class="join">
+        <label>Your name<input id="nm" maxlength="20" autocomplete="nickname" placeholder="e.g. Sam"></label>
+        <button class="go" id="create">Create a game</button>
+        <div class="or">or join one</div>
+        <div class="row"><input id="code" maxlength="5" placeholder="Room code" autocapitalize="characters" style="text-transform:uppercase"><button class="blue" id="join">Join game</button></div>
+        <div class="err" id="homeErr" role="alert"></div>
+      </div>
+    </div>
+    <svg class="art" viewBox="0 0 520 420" role="img" aria-label="A city street seen through a camera viewfinder">
+      <rect width="520" height="420" fill="#ffb59c"/>
+      <circle cx="380" cy="150" r="62" fill="#ff6a3d"/>
+      <path d="M0 250h40v-90h50v60h30V120h60v100h24v-70h56v110h30V90h70v130h30v-60h50v40h40v-30h40v210H0z" fill="#3a55e8"/>
+      <path d="M0 300h70v-70h44v40h40v-80h66v110h40v-50h60v50h50v-90h56v70h40v-40h54v40h40v140H0z" fill="#1a2fa8"/>
+      <g fill="#ffd9a8"><rect x="140" y="250" width="10" height="14"/><rect x="160" y="250" width="10" height="14"/><rect x="140" y="275" width="10" height="14"/><rect x="380" y="240" width="10" height="14"/><rect x="400" y="240" width="10" height="14"/><rect x="400" y="265" width="10" height="14"/><rect x="40" y="260" width="10" height="14"/></g>
+      <path d="M0 370 L520 370 L520 420 L0 420z" fill="#10194f"/>
+      <g fill="#fff" opacity=".85"><rect x="20" y="392" width="50" height="6" rx="3"/><rect x="130" y="392" width="50" height="6" rx="3"/><rect x="240" y="392" width="50" height="6" rx="3"/><rect x="350" y="392" width="50" height="6" rx="3"/><rect x="460" y="392" width="50" height="6" rx="3"/></g>
+      <g stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"><path d="M40 90V40h50"/><path d="M430 40h50v50"/><path d="M480 330v50h-50"/><path d="M90 380H40v-50"/></g>
+      <circle cx="260" cy="210" r="18" fill="none" stroke="#fff" stroke-width="4"/><path d="M260 180v12M260 228v12M230 210h12M278 210h12" stroke="#fff" stroke-width="4"/>
+      <circle cx="62" cy="62" r="7" fill="#ff3b3b"/><text x="76" y="68" font-family="Rubik,sans-serif" font-weight="800" font-size="17" fill="#fff">REC</text>
+    </svg>
+  </div>
+  <div class="how">
+    <div><b>1. Drop in</b>Everyone lands in a random city, either the same one or each in their own.</div>
+    <div><b>2. Find the shot</b>Explore Street View until you spot the perfect frame for the prompt.</div>
+    <div><b>3. Snap it</b>Screenshot and paste it in, or use one-click capture if the host has added a Google key.</div>
+    <div><b>4. Vote</b>Snaps go up anonymously. Every vote is worth a point.</div>
+  </div>
+</div></section>
+
+<style>
+.screen.pad{padding:26px 0 60px}
+.lob{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.lob h2{font-size:26px;margin-bottom:12px}
+.invite{display:flex;gap:8px;margin:10px 0 4px}
+.invite input{font-size:14px}
+.plist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-weight:500}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none}
+.plist .tag{margin-left:auto;font-size:12px;font-weight:700;color:var(--mute)}
+.plist li.off{opacity:.5}
+.set{display:grid;gap:18px}
+.set fieldset{border:0;padding:0;margin:0}
+.set legend{font-weight:700;margin-bottom:6px;padding:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 18px}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.trio label{font-weight:700;font-size:14px}
+textarea{min-height:92px;resize:vertical}
+details.key{background:var(--soft);border-radius:12px;padding:12px 14px}
+details.key summary{font-weight:700;cursor:pointer}
+.startbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:4px}
+@media(max-width:820px){.lob{grid-template-columns:1fr}}
+</style>
+<section id="s-lobby" class="screen pad" hidden><div class="wrap">
+  <div class="lob">
+    <div class="card">
+      <h2>Lobby</h2>
+      <div class="small mute">Send this link to your friends:</div>
+      <div class="invite"><input id="link" readonly><button id="copy">Copy</button></div>
+      <ul class="plist" id="plist"></ul>
+    </div>
+    <div class="card">
+      <h2 id="setTitle">Game settings</h2>
+      <form class="set" id="set" onsubmit="return false">
+        <div class="trio">
+          <label>Rounds<select name="rounds"></select></label>
+          <label>Time to find a shot<select name="shoot"><option value="60">1 min</option><option value="90">1.5 min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option><option value="480">8 min</option><option value="600">10 min</option><option value="900">15 min</option><option value="0">No limit</option></select></label>
+          <label>Time to vote<select name="vote"><option value="30">30 s</option><option value="45">45 s</option><option value="60">1 min</option><option value="90">1.5 min</option><option value="120">2 min</option><option value="0">No limit</option></select></label>
+        </div>
+        <fieldset><legend>Where can we land?</legend><div class="grid2" id="regions"></div></fieldset>
+        <fieldset><legend>Locations</legend>
+          <label class="ck"><input type="checkbox" name="same"> Everyone gets the same city each round</label>
+          <label class="ck"><input type="checkbox" name="mystery"> Mystery mode: hide the city name until the reveal</label>
+          <label class="small mute" style="display:block;margin-top:6px">Your own places, one per line as <b>Name, latitude, longitude</b> (added to the pool)
+          <textarea name="places" placeholder="Grandma's town, 45.4215, -75.6972"></textarea></label>
+        </fieldset>
+        <fieldset><legend>Prompt packs</legend><div class="grid2" id="packs"></div>
+          <label class="small mute" style="display:block;margin-top:6px">Your own prompts, one per line
+          <textarea name="custom" placeholder="Best spot for our next group trip"></textarea></label>
+        </fieldset>
+        <details class="key"><summary>Optional: one-click capture with a Google Maps key</summary>
+          <p class="small">Without a key, players explore with Google's free embedded Street View, then screenshot their view and paste it in. With a key, players get a <b>Snap this view</b> button and every spot is guaranteed to have Street View coverage. The key needs the <b>Maps JavaScript API</b> and <b>Street View Static API</b> enabled. It is shared with everyone in the room, so restrict it to your site's address in Google Cloud.</p>
+          <input name="key" placeholder="AIza..." autocomplete="off" spellcheck="false">
+        </details>
+      </form>
+      <div class="startbar" style="margin-top:18px"><button class="go" id="start">Start game</button><span class="small mute" id="startNote"></span></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.prompt{font-size:clamp(24px,3.6vw,38px);font-weight:800;letter-spacing:-.02em;flex:1 1 320px}
+.prompt small{display:block;font-size:14px;font-weight:700;color:var(--hot);letter-spacing:0;margin-bottom:4px}
+.timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:28px;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 16px;min-width:110px;text-align:center}
+.timer.low{background:var(--hot);color:#fff}
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:16px;align-items:start}
+.viewer{position:relative;background:#10194f;border-radius:18px;overflow:hidden;height:min(68vh,640px);min-height:340px}
+.viewer iframe,.viewer .pano{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vtools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.vtools a{color:var(--blue);font-weight:700}
+.place{font-weight:700}
+.side{display:grid;gap:12px}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:3px dashed var(--line);border-radius:16px;padding:18px;min-height:150px;cursor:pointer;background:var(--card)}
+.drop.over,.drop:focus-visible{border-color:var(--hot)}
+.drop b{font-size:17px}
+.prev{width:100%;border-radius:12px;display:block;aspect-ratio:16/10;object-fit:cover;background:#000}
+.keys{font-size:13px;color:var(--mute)}
+kbd{background:var(--soft);border-radius:6px;padding:1px 6px;font:600 12px Rubik,sans-serif;color:var(--ink)}
+.status{font-weight:500}
+.done{color:var(--ok);font-weight:700}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
+.mini span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--soft)}
+.mini span.y{background:var(--ok);color:#fff}
+@media(max-width:900px){.play{grid-template-columns:1fr}.viewer{height:58vh}}
+</style>
+<section id="s-play" class="screen pad" hidden><div class="wrap">
+  <div class="bar">
+    <div class="prompt"><small id="pRound"></small><span id="pText"></span></div>
+    <div class="timer" id="pTimer">--:--</div>
+  </div>
+  <div class="play">
+    <div>
+      <div class="viewer" id="viewer"></div>
+      <div class="vtools">
+        <span class="place" id="place"></span>
+        <button id="reroll">New spot</button>
+        <button class="go" id="snap" hidden>Snap this view</button>
+        <a id="openMaps" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>
+      <p class="small mute" id="vhint"></p>
+    </div>
+    <div class="side">
+      <div class="card" style="padding:16px;display:grid;gap:10px">
+        <label class="drop" id="drop" tabindex="0">
+          <input type="file" accept="image/*" id="file" hidden>
+          <b>Paste your screenshot here</b>
+          <span class="small mute">Click here first, then press <kbd>Ctrl</kbd>+<kbd>V</kbd> (or <kbd>Cmd</kbd>+<kbd>V</kbd>). You can also drop an image or tap to choose one.</span>
+        </label>
+        <img class="prev" id="prev" alt="Your snap" hidden>
+        <input id="cap" maxlength="100" placeholder="Caption (optional)">
+        <button class="go" id="submit" disabled>Submit snap</button>
+        <div class="status" id="subStatus"></div>
+        <div class="keys" id="keys"></div>
+      </div>
+      <div class="card" style="padding:16px">
+        <div class="small mute" style="margin-bottom:8px">Who's done</div>
+        <div class="mini" id="who"></div>
+        <button id="endShoot" style="margin-top:12px;width:100%" hidden>End round now</button>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.shot{background:var(--card);border:3px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.shot img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;cursor:zoom-in;background:#000}
+.shot .meta{padding:12px 14px;display:grid;gap:8px;flex:1}
+.shot .cap{font-weight:500}
+.shot.pick{border-color:var(--hot);box-shadow:0 0 0 3px var(--hot)}
+.shot.mine{opacity:.75}
+.shot .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto}
+.shot .row a{color:var(--blue);font-weight:700;font-size:14px}
+.votes{font-weight:800;font-size:20px;color:var(--hot)}
+.win{border-color:var(--hot)}
+.crown{background:var(--hot);color:#fff;font-weight:800;font-size:13px;border-radius:99px;padding:3px 10px}
+.board{display:grid;gap:8px;margin-top:6px}
+.board div{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--soft);border-radius:12px}
+.board .pts{margin-left:auto;font-weight:800}
+.wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px;align-items:start}
+@media(max-width:900px){.wide{grid-template-columns:1fr}}
+</style>
+<section id="s-vote" class="screen pad" hidden><div class="wrap">
+  <div class="bar">
+    <div class="prompt"><small id="vRound"></small><span id="vText"></span></div>
+    <div class="timer" id="vTimer">--:--</div>
+  </div>
+  <p class="status" id="vStatus"></p>
+  <div class="gal" id="vgal"></div>
+  <div class="startbar" style="margin-top:18px"><button id="endVote" hidden>Reveal now</button></div>
+</div></section>
+
+<section id="s-reveal" class="screen pad" hidden><div class="wrap">
+  <div class="bar"><div class="prompt"><small id="rRound"></small><span id="rText"></span></div></div>
+  <div class="wide">
+    <div class="gal" id="rgal"></div>
+    <div class="card"><h3>Scores</h3><div class="board" id="rboard"></div>
+      <button class="go" id="next" style="width:100%;margin-top:16px" hidden>Next round</button>
+      <p class="small mute" id="waitHost"></p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:640px;margin:10px auto 30px;text-align:center}
+.podium div{background:var(--blue);color:#fff;border-radius:16px 16px 0 0;padding:14px 8px;font-weight:800}
+.podium .p1{background:var(--hot);height:190px}.podium .p2{height:150px}.podium .p3{height:120px;opacity:.85}
+.podium b{display:block;font-size:30px}
+.album h3{margin:28px 0 12px;font-size:22px}
+</style>
+<section id="s-final" class="screen pad" hidden><div class="wrap">
+  <h1 style="font-size:clamp(32px,5vw,48px);text-align:center" id="fTitle">Final results</h1>
+  <div class="podium" id="podium"></div>
+  <div class="card" style="max-width:640px;margin:0 auto"><div class="board" id="fboard"></div>
+    <button class="go" id="again" style="width:100%;margin-top:16px" hidden>Play again with these settings</button></div>
+  <div class="album" id="album"></div>
+</div></section>
+
+<style>
+.lb{position:fixed;inset:0;background:rgba(5,8,30,.9);display:grid;place-items:center;padding:16px;z-index:20;cursor:zoom-out}
+.lb img{max-width:100%;max-height:90vh;border-radius:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:500;z-index:30;max-width:90vw}
+.cover{position:fixed;inset:0;background:rgba(5,8,30,.75);display:grid;place-items:center;z-index:25;padding:16px}
+.cover .card{max-width:420px;text-align:center;display:grid;gap:14px}
+</style>
+<div class="lb" id="lb" hidden><img id="lbImg" alt="Enlarged snap"></div>
+<div class="toast" id="toast" hidden role="status"></div>
+<div class="cover" id="cover" hidden><div class="card"><h2 id="coverT">Connecting...</h2><p class="mute" id="coverP"></p><button class="go" id="coverB" hidden>Back to start</button></div></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PREFIX='streetsnap-v1-';
+const COLORS=['#2340d8','#ff6a3d','#16a36a','#9b3fd6','#e0a800','#e0373b','#0f8fb3','#d6407f'];
+
+/* ---------- Data: cities (name|country|lat|lng|region) ---------- */
+const CITY_TXT=`Paris|France|48.8566|2.3522|eu
+London|UK|51.5072|-0.1276|eu
+Rome|Italy|41.9028|12.4964|eu
+Barcelona|Spain|41.3874|2.1686|eu
+Madrid|Spain|40.4168|-3.7038|eu
+Seville|Spain|37.3891|-5.9845|eu
+Lisbon|Portugal|38.7223|-9.1393|eu
+Porto|Portugal|41.1579|-8.6291|eu
+Amsterdam|Netherlands|52.3676|4.9041|eu
+Berlin|Germany|52.5200|13.4050|eu
+Munich|Germany|48.1351|11.5820|eu
+Hamburg|Germany|53.5511|9.9937|eu
+Vienna|Austria|48.2082|16.3738|eu
+Prague|Czechia|50.0755|14.4378|eu
+Budapest|Hungary|47.4979|19.0402|eu
+Kraków|Poland|50.0647|19.9450|eu
+Warsaw|Poland|52.2297|21.0122|eu
+Copenhagen|Denmark|55.6761|12.5683|eu
+Stockholm|Sweden|59.3293|18.0686|eu
+Oslo|Norway|59.9139|10.7522|eu
+Helsinki|Finland|60.1699|24.9384|eu
+Reykjavík|Iceland|64.1466|-21.9426|eu
+Dublin|Ireland|53.3498|-6.2603|eu
+Edinburgh|UK|55.9533|-3.1883|eu
+Manchester|UK|53.4808|-2.2426|eu
+Brussels|Belgium|50.8503|4.3517|eu
+Bruges|Belgium|51.2093|3.2247|eu
+Zürich|Switzerland|47.3769|8.5417|eu
+Geneva|Switzerland|46.2044|6.1432|eu
+Milan|Italy|45.4642|9.1900|eu
+Florence|Italy|43.7696|11.2558|eu
+Naples|Italy|40.8518|14.2681|eu
+Athens|Greece|37.9838|23.7275|eu
+Istanbul|Türkiye|41.0082|28.9784|eu
+Bucharest|Romania|44.4268|26.1025|eu
+Sofia|Bulgaria|42.6977|23.3219|eu
+Ljubljana|Slovenia|46.0569|14.5058|eu
+Zagreb|Croatia|45.8150|15.9819|eu
+Dubrovnik|Croatia|42.6507|18.0944|eu
+Tallinn|Estonia|59.4370|24.7536|eu
+Riga|Latvia|56.9496|24.1052|eu
+Vilnius|Lithuania|54.6872|25.2797|eu
+Marseille|France|43.2965|5.3698|eu
+Lyon|France|45.7640|4.8357|eu
+Valletta|Malta|35.8989|14.5146|eu
+New York|USA|40.7580|-73.9855|na
+Los Angeles|USA|34.0522|-118.2437|na
+San Francisco|USA|37.7749|-122.4194|na
+Chicago|USA|41.8781|-87.6298|na
+New Orleans|USA|29.9511|-90.0715|na
+Miami|USA|25.7617|-80.1918|na
+Las Vegas|USA|36.1147|-115.1728|na
+Seattle|USA|47.6062|-122.3321|na
+Austin|USA|30.2672|-97.7431|na
+Nashville|USA|36.1627|-86.7816|na
+Boston|USA|42.3601|-71.0589|na
+Washington, D.C.|USA|38.9072|-77.0369|na
+Philadelphia|USA|39.9526|-75.1652|na
+Denver|USA|39.7392|-104.9903|na
+Portland|USA|45.5152|-122.6784|na
+Honolulu|USA|21.3069|-157.8583|na
+Anchorage|USA|61.2181|-149.9003|na
+Detroit|USA|42.3314|-83.0458|na
+Memphis|USA|35.1495|-90.0490|na
+Savannah|USA|32.0809|-81.0912|na
+Albuquerque|USA|35.0844|-106.6504|na
+Salt Lake City|USA|40.7608|-111.8910|na
+Toronto|Canada|43.6532|-79.3832|na
+Montréal|Canada|45.5017|-73.5673|na
+Vancouver|Canada|49.2827|-123.1207|na
+Québec City|Canada|46.8139|-71.2080|na
+Calgary|Canada|51.0447|-114.0719|na
+Mexico City|Mexico|19.4326|-99.1332|na
+Guadalajara|Mexico|20.6597|-103.3496|na
+Oaxaca|Mexico|17.0732|-96.7266|na
+Mérida|Mexico|20.9674|-89.5926|na
+Buenos Aires|Argentina|-34.6037|-58.3816|la
+Rio de Janeiro|Brazil|-22.9068|-43.1729|la
+São Paulo|Brazil|-23.5505|-46.6333|la
+Salvador|Brazil|-12.9777|-38.5016|la
+Santiago|Chile|-33.4489|-70.6693|la
+Valparaíso|Chile|-33.0472|-71.6127|la
+Lima|Peru|-12.0464|-77.0428|la
+Cusco|Peru|-13.5319|-71.9675|la
+Bogotá|Colombia|4.7110|-74.0721|la
+Medellín|Colombia|6.2442|-75.5812|la
+Cartagena|Colombia|10.3910|-75.4794|la
+Quito|Ecuador|-0.1807|-78.4678|la
+Montevideo|Uruguay|-34.9011|-56.1645|la
+La Paz|Bolivia|-16.4897|-68.1193|la
+Guatemala City|Guatemala|14.6349|-90.5069|la
+San José|Costa Rica|9.9281|-84.0907|la
+Panama City|Panama|8.9824|-79.5199|la
+Santo Domingo|Dominican Republic|18.4861|-69.9312|la
+San Juan|Puerto Rico|18.4655|-66.1057|la
+Tokyo|Japan|35.6595|139.7005|as
+Osaka|Japan|34.6687|135.5013|as
+Kyoto|Japan|35.0037|135.7788|as
+Sapporo|Japan|43.0618|141.3545|as
+Fukuoka|Japan|33.5902|130.4017|as
+Seoul|South Korea|37.5665|126.9780|as
+Busan|South Korea|35.1796|129.0756|as
+Taipei|Taiwan|25.0330|121.5654|as
+Hong Kong|Hong Kong|22.2793|114.1628|as
+Macau|Macau|22.1987|113.5439|as
+Singapore|Singapore|1.2834|103.8607|as
+Bangkok|Thailand|13.7563|100.5018|as
+Chiang Mai|Thailand|18.7883|98.9853|as
+Kuala Lumpur|Malaysia|3.1390|101.6869|as
+Jakarta|Indonesia|-6.2088|106.8456|as
+Ubud|Indonesia|-8.5069|115.2625|as
+Manila|Philippines|14.5995|120.9842|as
+Ho Chi Minh City|Vietnam|10.7769|106.7009|as
+Hanoi|Vietnam|21.0285|105.8542|as
+Phnom Penh|Cambodia|11.5564|104.9282|as
+Mumbai|India|18.9220|72.8347|as
+Delhi|India|28.6139|77.2090|as
+Bengaluru|India|12.9716|77.5946|as
+Colombo|Sri Lanka|6.9271|79.8612|as
+Dhaka|Bangladesh|23.8103|90.4125|as
+Ulaanbaatar|Mongolia|47.8864|106.9057|as
+Almaty|Kazakhstan|43.2220|76.8512|as
+Sydney|Australia|-33.8688|151.2093|oc
+Melbourne|Australia|-37.8136|144.9631|oc
+Brisbane|Australia|-27.4698|153.0251|oc
+Perth|Australia|-31.9505|115.8605|oc
+Adelaide|Australia|-34.9285|138.6007|oc
+Hobart|Australia|-42.8821|147.3272|oc
+Darwin|Australia|-12.4634|130.8456|oc
+Cairns|Australia|-16.9186|145.7781|oc
+Auckland|New Zealand|-36.8485|174.7633|oc
+Wellington|New Zealand|-41.2865|174.7762|oc
+Christchurch|New Zealand|-43.5321|172.6362|oc
+Queenstown|New Zealand|-45.0312|168.6626|oc
+Cape Town|South Africa|-33.9249|18.4241|af
+Johannesburg|South Africa|-26.2041|28.0473|af
+Durban|South Africa|-29.8587|31.0218|af
+Nairobi|Kenya|-1.2921|36.8219|af
+Kampala|Uganda|0.3476|32.5825|af
+Lagos|Nigeria|6.4541|3.3947|af
+Accra|Ghana|5.6037|-0.1870|af
+Dakar|Senegal|14.7167|-17.4677|af
+Windhoek|Namibia|-22.5609|17.0658|af
+Gaborone|Botswana|-24.6282|25.9231|af
+Tunis|Tunisia|36.8065|10.1815|af
+Dubai|UAE|25.1972|55.2744|af
+Doha|Qatar|25.2854|51.5310|af
+Tel Aviv|Israel|32.0853|34.7818|af
+Jerusalem|Israel|31.7683|35.2137|af
+Amman|Jordan|31.9454|35.9284|af`;
+const CITIES=CITY_TXT.split('\n').map(l=>{const [n,c,a,b,r]=l.split('|');return {n,c,lat:+a,lng:+b,r}});
+const REGIONS={eu:'Europe',na:'North America',la:'Latin America & Caribbean',as:'Asia',oc:'Oceania',af:'Africa & Middle East'};
+
+/* ---------- Data: prompt packs ---------- */
+const PACKS={
+classic:{name:'Classic',list:['Funniest moment','Weirdest object','Prettiest landscape','Best album cover','Most cursed image','Best movie poster','Best dating profile picture','Most aesthetic storefront','Coziest place to live','Worst place to live','Best desktop wallpaper','Most chaotic scene','Best accidental art','Most photogenic animal','Most dramatic sky','Coolest car','Most out-of-place thing','Best first-date spot','Nicest front door','Best postcard','Peak boredom','Best vibes','Most confusing sign','Best place to get lost','Most "only in this country" moment']},
+art:{name:'Art & design',list:['Best symmetry','Best leading lines','Best use of the colour red','Best use of the colour blue','Monochrome masterpiece','Best reflection','Most minimalist shot','Best shadows','Best frame within a frame','Best golden-hour light','Best texture','Most painterly scene','Pastel paradise','Best silhouette','Best street mural','Best architecture','Most cinematic film still','Best book cover','Band photo for a band that doesn\'t exist','Best indie game screenshot','Poster for a horror movie','Cover for a jazz record','Fashion shoot backdrop','Best wedding photo location','Best opening shot for a sitcom']},
+chaos:{name:'Chaos',list:['Hardest thing to explain to your mum','Most liminal space','Pure nightmare fuel','Where you\'d hide from zombies','Worst parking job','The vibe of a Monday morning','Something that should not be there','Best crime scene (that isn\'t one)','Where the main character lives','Where the villain lives','Ugliest building','Most Windows XP wallpaper','Best "this is fine" moment','Most likely to be haunted','Most suspicious van','Worst Airbnb','Weirdest Street View glitch','Most dramatic pigeon (or bird)','Best meme template','Most unhinged shop name','Funniest sign','Best "sorry I\'m late" excuse','Worst first-date venue','The group chat at 3am','Where the plot twist happens']},
+hunt:{name:'Scavenger hunt',list:['Find a dog','Find a bicycle','Find a red door','Find a statue','Find a church, mosque or temple','Find a bus','Find someone carrying something huge','Find a palm tree','Find a mural','Find a bridge','Find water','Find a mountain','Find a yellow car','Find a flag','Find a market','Find a clock','Find a staircase','Find a cat (good luck)','Find a food stall','Find a construction site','Find a phone booth','Find a hand-painted sign','Find the number 7','Find laundry hanging out','Find a famous landmark']},
+vibes:{name:'Vibes',list:['Best place to read a book','Best picnic spot','Where you\'d retire','Best morning walk','Most peaceful spot','Best rainy-day vibes','Where you\'d open a café','Feels like a summer memory','Coziest street','Most romantic spot','Loneliest place','Best sunset spot','Most nostalgic','Best neighbourhood to live in','Feels like a dream','Feels like a video game level','Best road-trip stop','Feels like home','Most underrated view','Best photoshoot spot']}
+};
+
+/* ---------- Utilities ---------- */
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rid=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
+const roomCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const clean=(s,n=20)=>String(s??'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,n);
+const fmt=ms=>{if(ms==null)return'∞';const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+const avatar=p=>`<span class="av" style="background:${color(p.id)}">${esc((p.name||'?')[0].toUpperCase())}</span>`;
+const mapsLink=l=>l?`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${(+l.lat).toFixed(6)},${(+l.lng).toFixed(6)}`:'#';
+const safeImg=u=>typeof u==='string'&&(u.startsWith('data:image/')||u.startsWith('https://maps.googleapis.com/maps/api/streetview?'))?u:'';
+function jitter(l,m){const d=Math.sqrt(Math.random())*m,t=Math.random()*2*Math.PI;return {lat:l.lat+d*Math.cos(t)/111320,lng:l.lng+d*Math.sin(t)/(111320*Math.cos(l.lat*Math.PI/180))}}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
+function cover(t,p,btn){$('#cover').hidden=false;$('#coverT').textContent=t;$('#coverP').textContent=p||'';$('#coverB').hidden=!btn}
+function uncover(){$('#cover').hidden=true}
+function parsePlaces(txt){return String(txt||'').split('\n').map(l=>{const m=l.split(',').map(x=>x.trim());if(m.length<3)return null;const lng=parseFloat(m.pop()),lat=parseFloat(m.pop()),n=clean(m.join(', '),40);return isFinite(lat)&&isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&n?{n,c:'',lat,lng,r:'custom'}:null}).filter(Boolean)}
+
+/* ---------- Identity & shared state ---------- */
+let myId=ss.get('ss-id');if(!myId){myId=rid(10);ss.set('ss-id',myId)}
+let myName='',isHost=false,peer=null,hostConn=null,S=null,H=null;
+const conns=new Map();          // host: playerId -> connection
+const G={};                     // gallery cache: eid -> {img,cap}
+const mine={};                  // round -> my eid
+const DEFAULTS={rounds:5,shoot:180,vote:60,regions:Object.keys(REGIONS),same:true,mystery:false,packs:['classic','art','chaos'],custom:'',places:'',key:''};
+
+/* ---------- Host logic ---------- */
+function newHost(code){
+  let saved={};try{saved=JSON.parse(ls.get('ss-settings')||'{}')}catch(e){}
+  return {code,phase:'lobby',round:0,settings:{...DEFAULTS,...saved},players:new Map(),prompt:'',locs:{},deadline:null,timer:null,subs:new Map(),votes:new Map(),items:[],results:null,history:[],bagP:[],bagC:[]};
+}
+function pub(){return {code:H.code,host:myId,phase:H.phase,round:H.round,total:H.settings.rounds,settings:H.settings,prompt:H.prompt,locs:H.locs,remain:H.deadline?Math.max(0,H.deadline-Date.now()):null,results:H.results,history:H.phase==='final'?H.history:null,
+  players:[...H.players.values()].map(p=>({id:p.id,name:p.name,score:p.score,on:p.on,done:H.subs.has(p.id),voted:H.votes.has(p.id)}))}}
+function push(){const s=pub();for(const c of conns.values()){try{if(c.open)c.send({t:'state',s})}catch(e){}}applyState(s)}
+function sendTo(pid,m){if(pid===myId){onMsg(m);return}const c=conns.get(pid);try{if(c&&c.open)c.send(m)}catch(e){}}
+function promptPool(){const st=H.settings;let l=[];for(const k of st.packs)if(PACKS[k])l=l.concat(PACKS[k].list);l=l.concat(st.custom.split('\n').map(x=>clean(x,90)).filter(Boolean));return l.length?l:PACKS.classic.list}
+function cityPool(){const st=H.settings;let l=CITIES.filter(c=>st.regions.includes(c.r)).concat(parsePlaces(st.places));return l.length?l:CITIES}
+function draw(bagName,pool){if(!H[bagName].length)H[bagName]=shuffle(pool);return H[bagName].pop()}
+const pickCity=()=>{const c=draw('bagC',cityPool());return {n:c.n,c:c.c,lat:c.lat,lng:c.lng}};
+const active=()=>[...H.players.values()].filter(p=>p.on);
+function setTimer(sec,fn){clearTimeout(H.timer);H.deadline=sec>0?Date.now()+sec*1000:null;if(sec>0)H.timer=setTimeout(fn,sec*1000)}
+function startGame(){for(const p of H.players.values())p.score=0;H.history=[];H.round=0;H.bagP=[];H.bagC=[];nextRound()}
+function nextRound(){
+  H.round++;H.prompt=draw('bagP',promptPool());H.subs=new Map();H.votes=new Map();H.items=[];H.results=null;
+  if(H.settings.same)H.locs={all:pickCity()};else{H.locs={};for(const p of active())H.locs[p.id]=pickCity()}
+  H.phase='shoot';setTimer(+H.settings.shoot,endShoot);push();
+}
+function endShoot(){
+  if(H.phase!=='shoot')return;clearTimeout(H.timer);
+  const subs=shuffle([...H.subs.entries()]);
+  H.items=subs.map(([owner,s],i)=>({eid:H.round+'-'+i,owner,...s}));
+  const items=H.items.map(i=>({eid:i.eid,img:i.img,cap:i.cap}));
+  for(const p of H.players.values())sendTo(p.id,{t:'gallery',round:H.round,items,mine:(H.items.find(i=>i.owner===p.id)||{}).eid||null});
+  if(voters().length){H.phase='vote';setTimer(+H.settings.vote,endVote);push()}else endVote();
+}
+const voters=()=>active().filter(p=>H.items.some(i=>i.owner!==p.id));
+function endVote(){
+  clearTimeout(H.timer);H.deadline=null;
+  const count={};for(const e of H.votes.values())count[e]=(count[e]||0)+1;
+  for(const i of H.items){const p=H.players.get(i.owner);if(p)p.score+=count[i.eid]||0}
+  const top=Math.max(0,...H.items.map(i=>count[i.eid]||0));
+  H.results=H.items.map(i=>({eid:i.eid,owner:i.owner,name:(H.players.get(i.owner)||{}).name||'?',cap:i.cap,loc:i.loc,votes:count[i.eid]||0,win:top>0&&(count[i.eid]||0)===top})).sort((a,b)=>b.votes-a.votes);
+  H.history.push({round:H.round,prompt:H.prompt,results:H.results});
+  H.phase='reveal';push();
+}
+function checkDone(){
+  if(H.phase==='shoot'){const a=active();if(a.length&&a.every(p=>H.subs.has(p.id)))endShoot()}
+  else if(H.phase==='vote'){const v=voters();if(!v.length||v.every(p=>H.votes.has(p.id)))endVote()}
+}
+function hostHandle(pid,m,conn){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='join'){
+    if(typeof m.id!=='string'||!m.id||m.id.length>20||(conn&&m.id===myId))return;
+    let p=H.players.get(m.id);
+    if(!p){p={id:m.id,score:0};H.players.set(m.id,p)}
+    p.name=clean(m.name)||'Player';p.on=true;
+    if(conn){conn.pid=m.id;conns.set(m.id,conn)}
+    if(H.phase==='shoot'&&!H.settings.same&&!H.locs[m.id])H.locs[m.id]=pickCity();
+    push();
+    if((H.phase==='vote'||H.phase==='reveal')&&H.items.length)sendTo(m.id,{t:'gallery',round:H.round,items:H.items.map(i=>({eid:i.eid,img:i.img,cap:i.cap})),mine:(H.items.find(i=>i.owner===m.id)||{}).eid||null});
+    return;
+  }
+  if(!pid||!H.players.has(pid))return;
+  if(m.t==='submit'&&H.phase==='shoot'){
+    const img=safeImg(m.img);if(!img||img.length>4e6)return;
+    const l=m.loc||{};const loc={n:clean(l.n,40),c:clean(l.c,40),lat:+l.lat||0,lng:+l.lng||0};
+    H.subs.set(pid,{img,cap:clean(m.cap,100),loc});push();checkDone();
+  }else if(m.t==='vote'&&H.phase==='vote'){
+    const it=H.items.find(i=>i.eid===m.eid);if(!it||it.owner===pid)return;
+    H.votes.set(pid,m.eid);push();checkDone();
+  }
+}
+function hostAction(a){
+  if(!isHost)return;
+  if(a==='start'&&H.phase==='lobby')startGame();
+  else if(a==='endShoot')endShoot();
+  else if(a==='endVote'&&H.phase==='vote')endVote();
+  else if(a==='next'&&H.phase==='reveal'){if(H.round<H.settings.rounds)nextRound();else{H.phase='final';push()}}
+  else if(a==='again'&&H.phase==='final'){H.phase='lobby';H.round=0;H.results=null;H.history=[];for(const p of H.players.values())p.score=0;for(const id of [...H.players.keys()])if(!H.players.get(id).on)H.players.delete(id);push()}
+}
+
+/* ---------- Networking ---------- */
+function startHost(){
+  isHost=true;const code=roomCode();H=newHost(code);
+  cover('Creating your room...','');
+  peer=new Peer(PREFIX+code,{debug:1});
+  peer.on('open',()=>{uncover();H.players.set(myId,{id:myId,name:myName,score:0,on:true});history.replaceState(null,'','#'+code);push()});
+  peer.on('connection',c=>{
+    c.on('data',m=>hostHandle(m&&m.t==='join'?null:c.pid,m,c));
+    c.on('close',()=>{if(c.pid&&conns.get(c.pid)===c){conns.delete(c.pid);const p=H.players.get(c.pid);if(p)p.on=false;push();checkDone()}});
+  });
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'&&H.phase==='lobby'&&!conns.size){peer.destroy();startHost();return}
+    if(e.type==='peer-unavailable')return;
+    if(H.players.size<=1)cover('Could not create a room',(e.type||'')+': check your internet connection and try again.',true);else toast('Connection hiccup: '+(e.type||'error'));
+  });
+}
+function startClient(code){
+  isHost=false;cover('Joining '+code+'...','Looking for the host.');
+  peer=new Peer({debug:1});
+  const fail=setTimeout(()=>{if(!S)cover('Could not join','No game answered at '+code+'. Check the code, and make sure the host still has the game open.',true)},15000);
+  peer.on('open',()=>{
+    const c=peer.connect(PREFIX+code,{reliable:true});hostConn=c;
+    c.on('open',()=>c.send({t:'join',id:myId,name:myName}));
+    c.on('data',m=>{if(m&&m.t==='state'){clearTimeout(fail);uncover()}onMsg(m)});
+    c.on('close',()=>cover('The host left','The game ended because the host closed their page.',true));
+  });
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(fail);cover('Room not found','No game with the code '+code+'. Codes are 5 letters, e.g. KXRTA.',true)}else if(!S){cover('Could not connect',(e.type||'error')+'. Some strict networks block peer-to-peer games; try another network.',true)}});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+}
+function send(m){if(isHost)hostHandle(myId,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Not connected to the host')}
+function onMsg(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='state'&&!isHost)applyState(m.s);
+  else if(m.t==='gallery'){if(Array.isArray(m.items))for(const i of m.items)if(i&&typeof i.eid==='string')G[i.eid]={img:safeImg(i.img),cap:clean(i.cap,100)};mine[m.round]=m.mine;if(S)render()}
+}
+
+/* ---------- Rendering ---------- */
+let deadline=null,lastPhaseKey='',myVote=null;
+function applyState(s){
+  if(!s||typeof s!=='object')return;
+  const key=s.phase+':'+s.round;
+  if(key!==lastPhaseKey){lastPhaseKey=key;myVote=null;if(s.phase==='shoot')resetShoot();if(s.phase==='lobby'){for(const k in G)delete G[k];for(const k in mine)delete mine[k];vgalKey=''}}
+  S=s;deadline=s.remain==null?null:performance.now()+s.remain;render();
+}
+const me=()=>S.players.find(p=>p.id===myId);
+const show=id=>{for(const el of document.querySelectorAll('.screen'))el.hidden=el.id!==id;};
+function render(){
+  if(!S)return;
+  $('#hCode').hidden=false;$('#hCode').textContent='Room '+S.code;
+  $('#hMe').hidden=false;$('#hMe').textContent=myName+(isHost?' (host)':'');$('#leave').hidden=false;
+  const ph=S.phase;
+  if(ph==='lobby')renderLobby();
+  else if(ph==='shoot')renderShoot();
+  else if(ph==='vote')renderVote();
+  else if(ph==='reveal')renderReveal();
+  else if(ph==='final')renderFinal();
+  show('s-'+(ph==='shoot'?'play':ph));
+}
+const roundLabel=()=>`Round ${S.round} of ${S.total}`;
+function placeName(l,hide){if(!l)return'';if(hide)return'Mystery city';return l.n+(l.c?', '+l.c:'')}
+
+/* Lobby */
+const form=$('#set');
+function buildForm(){
+  form.rounds.innerHTML=Array.from({length:15},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+  $('#regions').innerHTML=Object.entries(REGIONS).map(([k,v])=>`<label class="ck"><input type="checkbox" name="reg" value="${k}"> ${v} <span class="small mute">(${CITIES.filter(c=>c.r===k).length})</span></label>`).join('');
+  $('#packs').innerHTML=Object.entries(PACKS).map(([k,v])=>`<label class="ck"><input type="checkbox" name="pack" value="${k}"> ${v.name} <span class="small mute">(${v.list.length})</span></label>`).join('');
+}
+buildForm();
+function fillForm(st){
+  form.rounds.value=st.rounds;form.shoot.value=st.shoot;form.vote.value=st.vote;form.same.checked=st.same;form.mystery.checked=st.mystery;
+  for(const c of form.querySelectorAll('[name=reg]'))c.checked=st.regions.includes(c.value);
+  for(const c of form.querySelectorAll('[name=pack]'))c.checked=st.packs.includes(c.value);
+  if(document.activeElement!==form.custom)form.custom.value=st.custom;
+  if(document.activeElement!==form.places)form.places.value=st.places;
+  if(document.activeElement!==form.key)form.key.value=isHost?st.key:(st.key?'Set by host':'');
+}
+function readForm(){
+  return {rounds:+form.rounds.value,shoot:+form.shoot.value,vote:+form.vote.value,same:form.same.checked,mystery:form.mystery.checked,
+    regions:[...form.querySelectorAll('[name=reg]:checked')].map(c=>c.value),packs:[...form.querySelectorAll('[name=pack]:checked')].map(c=>c.value),
+    custom:form.custom.value.slice(0,4000),places:form.places.value.slice(0,4000),key:form.key.value.trim().slice(0,100)};
+}
+form.addEventListener('input',()=>{if(!isHost||!H||H.phase!=='lobby')return;H.settings=readForm();ls.set('ss-settings',JSON.stringify(H.settings));H.bagP=[];H.bagC=[];clearTimeout(form.t);form.t=setTimeout(push,250)});
+function renderLobby(){
+  $('#link').value=location.origin+location.pathname+'#'+S.code;
+  $('#plist').innerHTML=S.players.map(p=>`<li class="${p.on?'':'off'}">${avatar(p)}<span>${esc(p.name)}</span><span class="tag">${p.id===S.host?'HOST':p.id===myId?'YOU':''}</span></li>`).join('');
+  fillForm(S.settings);
+  for(const el of form.elements)el.disabled=!isHost;
+  $('#setTitle').textContent=isHost?'Game settings':'Game settings (host picks)';
+  $('#start').hidden=!isHost;
+  const n=S.players.filter(p=>p.on).length;
+  const pc=isHost?promptPool().length:'';const cc=isHost?cityPool().length:'';
+  $('#startNote').textContent=isHost?`${n} player${n===1?'':'s'} · ${pc} prompts · ${cc} places`+(n<2?' · voting needs 2+ players':''):'Waiting for the host to start...';
+}
+
+/* Shoot */
+let pending=null,submitted=false,view=null,pano=null,mapsP=null,keyBroken=false;
+const useKey=()=>!!S.settings.key&&!keyBroken;
+function resetShoot(){pending=null;submitted=false;$('#prev').hidden=true;$('#cap').value='';$('#submit').disabled=true;$('#subStatus').textContent='';view=null}
+function myLoc(){return S.locs[myId]||S.locs.all||null}
+function renderShoot(){
+  const st=S.settings,base=myLoc();
+  $('#pRound').textContent=roundLabel();$('#pText').textContent=S.prompt;
+  $('#place').textContent=placeName(base,st.mystery);
+  if(!view||view.round!==S.round)setupViewer(false);
+  $('#snap').hidden=!useKey();
+  $('#keys').innerHTML=useKey()?'':'Screenshot a region: <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> on Windows, <kbd>Cmd</kbd>+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>4</kbd> on Mac. On a phone, take a screenshot and tap the box above.';
+  $('#who').innerHTML=S.players.filter(p=>p.on).map(p=>`<span class="${p.done?'y':''}">${esc(p.name)}${p.done?' ✓':''}</span>`).join('');
+  $('#endShoot').hidden=!isHost;
+  const m=me();if(m&&m.done){$('#subStatus').innerHTML='<span class="done">Snap submitted.</span> <span class="small mute">You can swap it until time runs out.</span>'}
+}
+function setupViewer(reroll){
+  const base=myLoc();if(!base)return;
+  const st=S.settings;view={round:S.round};
+  if(useKey()){keyViewer(base,reroll);return}
+  const p=jitter(base,reroll?1200:200),hd=Math.floor(Math.random()*360);
+  view.loc={...base,lat:p.lat,lng:p.lng};
+  $('#viewer').innerHTML=`<iframe title="Street View" allowfullscreen referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?layer=c&cbll=${p.lat.toFixed(6)},${p.lng.toFixed(6)}&cbp=11,${hd},0,0,0&output=svembed"></iframe>`;
+  $('#openMaps').href=mapsLink(view.loc);
+  $('#vhint').textContent='Grey or black screen? This spot has no Street View, so hit New spot. '+(st.mystery?'Mystery mode: no peeking at the address label!':'');
+}
+function loadMaps(key){
+  if(window.google&&google.maps&&google.maps.StreetViewService)return Promise.resolve();
+  if(mapsP)return mapsP;
+  mapsP=new Promise((res,rej)=>{window.__ssMaps=res;window.gm_authFailure=()=>{toast('Google rejected the API key. Ask the host to check it.');rej()};const s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&callback=__ssMaps';s.async=true;s.onerror=()=>rej();document.head.appendChild(s)});
+  return mapsP;
+}
+function keyViewer(base,reroll){
+  $('#viewer').innerHTML='<div class="pano" id="pano"></div>';pano=null;
+  $('#vhint').textContent='Finding a street...';
+  loadMaps(S.settings.key).then(()=>{
+    const svc=new google.maps.StreetViewService();let tries=0;
+    const go=()=>{const p=jitter(base,reroll?2500:900);
+      svc.getPanorama({location:p,radius:1500,source:google.maps.StreetViewSource.OUTDOOR,preference:google.maps.StreetViewPreference.NEAREST},(d,status)=>{
+        if(status!=='OK'||!d){if(++tries<8)return go();$('#vhint').textContent='No Street View found near here. Try New spot.';return}
+        const hide=S.settings.mystery;
+        pano=new google.maps.StreetViewPanorama($('#pano'),{pano:d.location.pano,pov:{heading:Math.random()*360,pitch:0},addressControl:!hide,showRoadLabels:!hide,motionTracking:false,motionTrackingControl:false,fullscreenControl:false});
+        view.loc={...base,lat:d.location.latLng.lat(),lng:d.location.latLng.lng()};
+        $('#openMaps').href=mapsLink(view.loc);
+        $('#vhint').textContent='Frame your shot, then press Snap this view. Zoom changes the field of view.';
+      })};go();
+  }).catch(()=>{$('#vhint').textContent='Could not load Google Maps with the host\'s key. Falling back to the free viewer.';keyBroken=true;$('#snap').hidden=true;setupViewer(reroll)});
+}
+function snapView(){
+  if(!pano){toast('Street View is still loading');return}
+  const pv=pano.getPov(),z=pano.getZoom()||1,fov=Math.max(10,Math.min(120,180/Math.pow(2,z))),pos=pano.getPosition();
+  const url=`https://maps.googleapis.com/maps/api/streetview?size=640x400&pano=${encodeURIComponent(pano.getPano())}&heading=${pv.heading.toFixed(1)}&pitch=${pv.pitch.toFixed(1)}&fov=${fov.toFixed(0)}&key=${encodeURIComponent(S.settings.key)}`;
+  if(pos)view.loc={...view.loc,lat:pos.lat(),lng:pos.lng()};
+  setPending(url);
+}
+function setPending(img){pending=img;const pv=$('#prev');pv.src=img;pv.hidden=false;$('#submit').disabled=false;$('#subStatus').textContent=submitted?'New snap ready. Submit to swap.':''}
+async function takeFile(f){
+  if(!f||!f.type.startsWith('image/')){toast('That is not an image');return}
+  try{
+    const bmp=await createImageBitmap(f);const sc=Math.min(1,1600/bmp.width,1600/bmp.height);
+    const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);setPending(cv.toDataURL('image/jpeg',0.84));
+  }catch(e){toast('Could not read that image')}
+}
+$('#file').addEventListener('change',e=>{takeFile(e.target.files[0]);e.target.value=''});
+const drop=$('#drop');
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}});
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');takeFile(e.dataTransfer.files[0])});
+document.addEventListener('paste',e=>{
+  if(!S||S.phase!=='shoot'||e.target.closest&&e.target.closest('input,textarea'))return;
+  const it=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
+  if(it){e.preventDefault();takeFile(it.getAsFile())}else toast('No image on your clipboard. Take a screenshot first.');
+});
+$('#submit').addEventListener('click',()=>{
+  if(!pending)return;const l=view&&view.loc||myLoc();
+  send({t:'submit',img:pending,cap:$('#cap').value,loc:{n:l.n,c:l.c,lat:l.lat,lng:l.lng}});
+  submitted=true;$('#submit').disabled=true;$('#subStatus').innerHTML='<span class="done">Sending...</span>';
+});
+$('#reroll').addEventListener('click',()=>setupViewer(true));
+$('#snap').addEventListener('click',snapView);
+$('#endShoot').addEventListener('click',()=>hostAction('endShoot'));
+
+/* Vote */
+let vgalKey='';
+function renderVote(){
+  $('#vRound').textContent=roundLabel();$('#vText').textContent=S.prompt;
+  const mid=mine[S.round];
+  const eids=Object.keys(G).filter(k=>k.split('-')[0]===String(S.round));
+  const key=S.round+':'+eids.join(',');
+  if(key!==vgalKey){vgalKey=key;
+    $('#vgal').innerHTML=eids.map(e=>{const g=G[e];return `<div class="shot${e===mid?' mine':''}" data-e="${esc(e)}"><img src="${esc(g.img)}" alt="A snap"><div class="meta">${g.cap?`<div class="cap">${esc(g.cap)}</div>`:''}<div class="row">${e===mid?'<span class="small mute">Your snap</span>':`<button class="vbtn" data-e="${esc(e)}">Vote for this</button>`}</div></div></div>`}).join('');
+  }
+  for(const el of document.querySelectorAll('#vgal .shot'))el.classList.toggle('pick',el.dataset.e===myVote);
+  for(const b of document.querySelectorAll('#vgal .vbtn')){b.textContent=b.dataset.e===myVote?'Your vote':'Vote for this';b.className='vbtn'+(b.dataset.e===myVote?' go':'')}
+  const n=S.players.filter(p=>p.on&&p.voted).length,t=S.players.filter(p=>p.on).length;
+  $('#vStatus').textContent=(myVote?'Vote in. You can still change it. ':'Pick your favourite. You can\'t vote for your own. ')+`${n}/${t} voted.`;
+  $('#endVote').hidden=!isHost;
+}
+$('#vgal').addEventListener('click',e=>{
+  const b=e.target.closest('.vbtn');if(b){myVote=b.dataset.e;send({t:'vote',eid:myVote});renderVote();return}
+  const img=e.target.closest('img');if(img)openLb(img.src);
+});
+$('#endVote').addEventListener('click',()=>hostAction('endVote'));
+
+/* Reveal */
+function shotCard(r,big){
+  const g=G[r.eid]||{};
+  return `<div class="shot${r.win?' win':''}"><img src="${esc(g.img||'')}" alt="Snap by ${esc(r.name)}"><div class="meta">
+    <div class="row" style="margin-top:0">${r.win?'<span class="crown">Round winner</span>':''}<b>${esc(r.name)}</b><span class="votes" style="margin-left:auto">${r.votes} vote${r.votes===1?'':'s'}</span></div>
+    ${r.cap?`<div class="cap">${esc(r.cap)}</div>`:''}
+    <div class="row"><span class="small mute">${esc(placeName(r.loc,false))}</span><a href="${esc(mapsLink(r.loc))}" target="_blank" rel="noopener">Visit spot</a>${big&&g.img&&g.img.startsWith('data:')?`<a href="${esc(g.img)}" download="street-snap-${esc(r.eid)}.jpg">Download</a>`:''}</div>
+  </div></div>`;
+}
+function board(el){const ps=S.players.slice().sort((a,b)=>b.score-a.score);el.innerHTML=ps.map(p=>`<div>${avatar(p)}<span>${esc(p.name)}${p.id===myId?' (you)':''}</span><span class="pts">${p.score}</span></div>`).join('')}
+function renderReveal(){
+  $('#rRound').textContent=roundLabel()+' · results';$('#rText').textContent=S.prompt;
+  const rs=S.results||[];
+  $('#rgal').innerHTML=rs.length?rs.map(r=>shotCard(r,true)).join(''):'<p class="mute">Nobody submitted a snap this round.</p>';
+  board($('#rboard'));
+  $('#next').hidden=!isHost;$('#next').textContent=S.round<S.total?'Next round':'See final results';
+  $('#waitHost').textContent=isHost?'':'Waiting for the host to continue...';
+}
+$('#rgal').addEventListener('click',e=>{const img=e.target.closest('img');if(img)openLb(img.src)});
+$('#next').addEventListener('click',()=>hostAction('next'));
+
+/* Final */
+function renderFinal(){
+  const ps=S.players.slice().sort((a,b)=>b.score-a.score);
+  const top=ps[0];const tied=ps.filter(p=>top&&p.score===top.score).length>1;$('#fTitle').textContent=!top?'Final results':tied?'It\'s a tie!':top.name+' wins!';
+  const slot=(p,c)=>p?`<div class="${c}"><span>${esc(p.name)}</span><b>${p.score}</b></div>`:'<div style="visibility:hidden"></div>';
+  $('#podium').innerHTML=slot(ps[1],'p2')+slot(ps[0],'p1')+slot(ps[2],'p3');
+  board($('#fboard'));
+  $('#again').hidden=!isHost;
+  $('#album').innerHTML=(S.history||[]).map(h=>`<h3>Round ${h.round}: ${esc(h.prompt)}</h3><div class="gal">${h.results.map(r=>shotCard(r,true)).join('')||'<p class="mute">No snaps.</p>'}</div>`).join('');
+}
+$('#album').addEventListener('click',e=>{const img=e.target.closest('img');if(img)openLb(img.src)});
+$('#again').addEventListener('click',()=>hostAction('again'));
+
+/* Lightbox, timer, misc */
+function openLb(src){$('#lbImg').src=src;$('#lb').hidden=false}
+$('#lb').addEventListener('click',()=>$('#lb').hidden=true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#lb').hidden=true});
+setInterval(()=>{
+  const ms=deadline==null?null:Math.max(0,deadline-performance.now());
+  for(const id of ['#pTimer','#vTimer']){const t=$(id);t.textContent=fmt(ms);t.classList.toggle('low',ms!=null&&ms<15000)}
+},250);
+$('#start').addEventListener('click',()=>hostAction('start'));
+$('#copy').addEventListener('click',async()=>{const v=$('#link').value;try{await navigator.clipboard.writeText(v);toast('Invite link copied')}catch(e){$('#link').select();toast('Press Ctrl+C to copy')}});
+$('#leave').addEventListener('click',()=>{try{peer&&peer.destroy()}catch(e){}history.replaceState(null,'',location.pathname);location.reload()});
+$('#coverB').addEventListener('click',()=>{try{peer&&peer.destroy()}catch(e){}history.replaceState(null,'',location.pathname);location.reload()});
+window.addEventListener('beforeunload',e=>{if(isHost&&H&&H.players.size>1){e.preventDefault();e.returnValue=''}});
+
+/* Home */
+const nm=$('#nm');nm.value=ls.get('ss-name')||'';
+const hashCode=location.hash.replace('#','').toUpperCase();
+if(/^[A-Z]{5}$/.test(hashCode)){$('#code').value=hashCode;$('#create').classList.remove('go');$('#join').classList.add('go')}
+function needName(){const n=clean(nm.value);if(!n){$('#homeErr').textContent='Pick a name first.';nm.focus();return null}ls.set('ss-name',n);myName=n;return n}
+function peerReady(){if(typeof Peer==='undefined'){$('#homeErr').textContent='The multiplayer library did not load. Check your connection and reload.';return false}return true}
+$('#create').addEventListener('click',()=>{if(needName()&&peerReady())startHost()});
+$('#join').addEventListener('click',()=>{const c=$('#code').value.trim().toUpperCase();if(!/^[A-Z]{5}$/.test(c)){$('#homeErr').textContent='Room codes are 5 letters.';return}if(needName()&&peerReady())startClient(c)});
+$('#code').addEventListener('keydown',e=>{if(e.key==='Enter')$('#join').click()});
+nm.addEventListener('keydown',e=>{if(e.key==='Enter')($('#code').value?$('#join'):$('#create')).click()});
+}
+</script>
+</body>
+</html>
