@@ -5,6 +5,27 @@ Newest first. The live game is `Street_Snap.html`; every earlier version is kept
 Version numbers: the middle number goes up for a big change, the last number for fixes and tweaks.
 Build numbers in brackets are the order the files were made.
 
+## 0.8.0 · Reliable photos
+- Fixed photos sometimes showing as broken or arriving too late to vote, especially for players far away or on the backup connection.
+  - Photos are sent one at a time instead of all in one huge message, and start sending as soon as each player locks in (during the pick phase).
+  - The copies sent to other players are about a quarter of the size (1600 px), still sharp on a TV. Unsubmitted shots are smaller too.
+  - Any photo that doesn't arrive is requested again automatically, and partly received photos are completed rather than restarted.
+  - The vote timer waits until everyone has the photos (up to 20 seconds), so nobody loses voting time. The status line shows the loading progress.
+  - Photos still loading show a "Loading photo…" placeholder instead of a broken image, and appear as soon as they arrive.
+  - The backup relay now confirms delivery of every message.
+- "Turn on Capture now" button in the lobby and on the vote screens, so desktop players can share their tab before the round instead of mid-seek.
+- Pick time options are now 15 s, 30 s (the new default), 45 s and 1 min.
+
+## 0.7.2
+- TV lobby: the join address is split over two lines (site, then Street_Snap in gradient), without the trailing slash.
+- Fixed a thin strip where gradient buttons and toggles restarted at their edges.
+
+## 0.7.1
+- TV mode: the TV lobby now shows the full settings (presets, timing, regions, prompts), scaled up for a big screen, with the join address, room code and a large QR code.
+- Settings and Start work from the TV itself (if you can click on it) and from the VIP's phone; both stay in sync. Settings stay locked once the game starts.
+- Small version number in the corner of the home screen, lobby and final results on every device.
+- Fullscreen button in the lobby.
+
 ## 0.7.0 · TV mode
 - New "Host on a TV" option: the TV runs the room and shows the game, and everyone plays on their phone (like Jackbox).
 - TV lobby: big room code, QR code, join address and player list.
