@@ -248,7 +248,7 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
             <div class="grid2" id="std"></div>
             <details class="key"><summary>Google Maps key (optional)</summary>
               <p class="mute">Every spawn lands on Street View. Needs the Maps JavaScript API. Players can see the key, so restrict it to your site.</p>
-              <input name="key" placeholder="AIza..." autocomplete="off" spellcheck="false">
+              <input name="key" placeholder="Built-in key in use · paste another to override" autocomplete="off" spellcheck="false">
             </details>
           </div>
         </div>
@@ -302,7 +302,8 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
 #s-play .viewer.loading{filter:blur(16px) brightness(.5) saturate(.6)}
 .viewer iframe,.viewer .pano{position:absolute;inset:0;width:100%;height:100%;border:0}
 .viewer iframe{top:-96px;height:calc(100% + 96px);z-index:1}
-.viewer iframe.pre{z-index:0;opacity:0;pointer-events:none}
+.viewer iframe.pre,.viewer .pano.pre{z-index:0;opacity:0;pointer-events:none}
+.viewer .pano{z-index:1}
 .ho{position:absolute;z-index:2}
 .glass{background:rgba(14,10,38,.86);border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);color:#fff}
 #veil{left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:12px;align-items:center;padding:12px 20px;font-weight:700;transition:opacity .4s}
@@ -708,7 +709,9 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const VERSION='0.10.0';
+const VERSION='0.10.1';
+/* Built-in Google Maps key (browser key: restrict it to this site and the Maps JavaScript API in Google Cloud) */
+const DEFAULT_KEY='AIzaSyBATSPtOFv9_MYaX7T-gC_zVUtTIOT1fYU';
 const PREFIX='streetsnap-v3-';
 const COLORS=['#4d6bff','#ff6a3d','#16a36a','#9b3fd6','#d9a000','#e0373b','#0f8fb3','#d6407f'];
 const INTRO_MS=6000,GRACE_MS=1500,PVOTE_MS=25000,MAX_UNLIMITED=20;
@@ -1679,9 +1682,10 @@ $('#endPV').addEventListener('click',()=>hostAction('endPV'));
 
 /* ---------- Street View viewer ---------- */
 let view=null,pano=null,mapsP=null,keyBroken=false,snaps=[];
-const useKey=()=>!!S.settings.key&&!keyBroken;
+const activeKey=()=>(S&&S.settings.key)||DEFAULT_KEY;
+const useKey=()=>!!activeKey()&&!keyBroken;
 function myLoc(){return S.locs[myId]||S.locs.all||null}
-function resetShoot(){if(nextSpot&&nextSpot.round!==S.round){dropSpot(nextSpot);nextSpot=null}snaps=[];picked=new Set();locked=false;view=null;rollOpen=false;$('#rollPop').hidden=true;closeEditor();renderRollTile()}
+function resetShoot(){if(keyNext&&keyNext.round!==S.round){dropKey(keyNext);keyNext=null}if(nextSpot&&nextSpot.round!==S.round){dropSpot(nextSpot);nextSpot=null}snaps=[];picked=new Set();locked=false;view=null;rollOpen=false;$('#rollPop').hidden=true;closeEditor();renderRollTile()}
 function setHint(t){const h=$('#vhint');h.textContent=t;h.hidden=!t}
 function veil(on,txt){$('#viewer').classList.toggle('loading',on);$('#veil').hidden=!on;if(txt)$('#veilTxt').textContent=txt}
 function spread(base){return base.small?Math.min(1609,S.settings.spread):+S.settings.spread||4023}
@@ -1722,6 +1726,7 @@ function refill(base,cap=6){
 }
 /* Warm up during the votes: the first spot of the round starts loading before the countdown. */
 function warmUp(){
+  if(S&&useKey()&&S.phase!=='cvote'){const b=myLoc();if(b&&!(keyNext&&keyNext.round===S.round&&keyNext.bk===baseKey(b))){dropKey(keyNext);keyNext=makeKeySpot(b)}return}
   if(!S||useKey())return;
   if(S.phase==='cvote'){for(const b of S.ballot||[])if(b.city&&b.city.lat!=null)refill(b.city,2);return}
   const base=myLoc();if(!base)return;
@@ -1786,22 +1791,44 @@ function loadMaps(key){
   mapsP=new Promise((res,rej)=>{window.__ssMaps=res;window.gm_authFailure=()=>{keyBroken=true;toast('Google rejected the API key. Using the free viewer.');setupViewer(true)};const s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&callback=__ssMaps';s.async=true;s.onerror=()=>rej();document.head.appendChild(s)});
   return mapsP;
 }
-function keyViewer(base){
-  $('#viewer').innerHTML='<div class="pano" id="pano"></div>';pano=null;const tok=view.token;veil(true,'Finding a street…');
-  setHint('Finding a street…');
-  loadMaps(S.settings.key).then(()=>{
+/* Key mode: Google's Street View service finds a real panorama near each spot (guaranteed Street View).
+   The next spot is found and loaded in a hidden panorama, so New Spot is instant here too. */
+let keyNext=null;
+function keyFind(base){
+  return loadMaps(activeKey()).then(()=>new Promise(res=>{
     const svc=new google.maps.StreetViewService();let tries=0;
-    const go=()=>{if(!view||view.token!==tok)return;const p=jitter(base,spread(base));
-      svc.getPanorama({location:p,radius:400,source:google.maps.StreetViewSource.OUTDOOR,preference:google.maps.StreetViewPreference.NEAREST},(d,status)=>{
-        if(!view||view.token!==tok)return;
-        if(status!=='OK'||!d){if(++tries<15)return go();setHint('No Street View here. Press New Spot.');return}
-        const hide=S.settings.mystery;
-        setTimeout(()=>{if(view&&view.token===tok)veil(false)},700);
-        pano=new google.maps.StreetViewPanorama($('#pano'),{pano:d.location.pano,pov:{heading:Math.random()*360,pitch:0},addressControl:!hide,showRoadLabels:!hide,motionTracking:false,motionTrackingControl:false,fullscreenControl:false});
-        view.loc={...base,lat:d.location.latLng.lat(),lng:d.location.latLng.lng()};
-        pano.addListener('position_changed',()=>{const q=pano.getPosition();if(q&&view)view.loc={...view.loc,lat:q.lat(),lng:q.lng()}});
-        setHint('');
-      })};go();
+    const go=()=>{const p=jitter(base,spread(base));
+      svc.getPanorama({location:p,radius:400,source:google.maps.StreetViewSource.OUTDOOR,preference:google.maps.StreetViewPreference.NEAREST},(d,st)=>{
+        if(st==='OK'&&d&&d.location)res(d);else if(++tries<15)go();else res(null)})};
+    go();
+  }));
+}
+function makeKeySpot(base){
+  const sp={round:S.round,bk:baseKey(base),dead:false,ok:false,ready:false};
+  sp.p=keyFind(base).then(d=>{
+    if(!d||sp.dead)return sp;
+    const div=document.createElement('div');div.className='pano pre';$('#viewer').appendChild(div);
+    sp.div=div;sp.loc={...base,lat:d.location.latLng.lat(),lng:d.location.latLng.lng()};
+    sp.pano=new google.maps.StreetViewPanorama(div,{pano:d.location.pano,pov:{heading:Math.random()*360,pitch:0},addressControl:false,showRoadLabels:!S.settings.mystery,motionTracking:false,motionTrackingControl:false,fullscreenControl:false});
+    sp.ok=true;setTimeout(()=>{sp.ready=true},900);return sp;
+  }).catch(()=>{keyBroken=true;return sp});
+  return sp;
+}
+function dropKey(sp){if(!sp)return;sp.dead=true;if(sp.div)sp.div.remove()}
+function keyViewer(base){
+  const tok=view.token;
+  let sp=keyNext&&!keyNext.dead&&keyNext.round===S.round&&keyNext.bk===baseKey(base)?keyNext:null;
+  if(!sp)dropKey(keyNext);keyNext=null;if(!sp)sp=makeKeySpot(base);
+  if(!sp.ready)veil(true,'Finding a street…');setHint('');
+  sp.p.then(()=>{
+    if(!view||view.token!==tok||sp.dead){dropKey(sp);return}
+    if(!sp.ok){if(keyBroken){setHint('');setupViewer(true);return}veil(false);setHint('No Street View near here. Press New Spot.');return}
+    for(const c of [...$('#viewer').children])if(c!==sp.div&&!(keyNext&&c===keyNext.div))c.remove();
+    sp.div.classList.remove('pre');pano=sp.pano;view.loc=sp.loc;
+    pano.addListener('position_changed',()=>{const q=pano.getPosition();if(q&&view&&pano===sp.pano)view.loc={...view.loc,lat:q.lat(),lng:q.lng()}});
+    try{google.maps.event.trigger(pano,'resize')}catch(e){}
+    setTimeout(()=>{if(view&&view.token===tok)veil(false)},sp.ready?0:700);
+    setTimeout(()=>{if(!keyNext&&S&&view&&view.token===tok&&(S.phase==='shoot'||S.phase==='intro')){const b=myLoc();if(b)keyNext=makeKeySpot(b)}},900);
   }).catch(()=>{keyBroken=true;setHint('Maps key failed. Using the free viewer.');setupViewer(true)});
 }
 
