@@ -41,6 +41,12 @@ label.ck{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer;f
 @keyframes spin{to{transform:rotate(360deg)}}
 .nofs #fsBtn,.nofs #lobFs{display:none}
 .capbtn{display:grid;justify-items:center;gap:1px;font-size:14px;min-height:38px;padding:6px 14px;line-height:1.25;background:rgba(139,92,246,.18);border-color:var(--purple);color:var(--ink)}
+.capmodal{z-index:58}.capmodal .card{width:min(440px,100%);text-align:center;justify-items:center;padding:26px}
+.capmodal h2{font-size:28px}.capmodal p{margin:0}.capico{font-size:44px;line-height:1}
+.capmodal ol{text-align:left;margin:0;padding-left:22px;display:grid;gap:4px}
+#capGo{font-size:19px;padding:13px 30px;width:100%}
+.linkbtn{background:none;border:0;min-height:30px;padding:2px 8px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:underline}
+.rsug{margin-top:14px}
 .capbtn small{font-size:12px;font-weight:500;color:var(--mute)}
 .capbtn.on{background:rgba(47,208,138,.15);border-color:var(--ok);cursor:default}
 body.tvhost .capbtn{display:none!important}
@@ -168,7 +174,7 @@ body.tvhost #startNote{max-width:220px;font-size:14px}
 .tgrid label,.lab{font-weight:600;font-size:13px;color:var(--mute);display:grid;gap:4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:0}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.opts.o2{grid-template-columns:1fr 1fr}
+.opts.o2{grid-template-columns:1fr 1fr}.opts.o2 .tog:nth-child(3){grid-column:1/-1}
 .tog{display:flex;gap:9px;align-items:center;padding:9px 11px;border-radius:12px;background:var(--soft);font-weight:700;cursor:pointer;font-size:15px;border:1px solid transparent}
 .tog:has(input:checked){border-color:var(--purple);box-shadow:var(--glow)}
 .tog.selwrap{display:grid;gap:3px;padding:6px 10px;font-size:12px;color:var(--mute)}.tog.selwrap select{padding:4px 8px;font-size:14px;color:var(--ink)}
@@ -237,6 +243,7 @@ details.key{margin-top:10px;font-size:14px}details.key summary{cursor:pointer;fo
             <div class="opts o2">
               <label class="tog"><input type="checkbox" name="pp">Allow player suggestions</label>
               <label class="tog"><input type="checkbox" name="pac">Select prompt after city</label>
+              <label class="tog"><input type="checkbox" name="sbr">Suggestions between rounds</label>
             </div>
             <div class="grid2" id="std"></div>
             <details class="key"><summary>Google Maps key (optional)</summary>
@@ -569,6 +576,42 @@ body.tvhost .wide{grid-template-columns:minmax(0,1fr) minmax(0,26vw)}body.tvhost
   <div class="roll" id="roll"></div>
 </div></section>
 
+<style>
+#s-show{position:fixed;inset:0;z-index:20;background:#07051a;color:#fff;overflow:hidden}
+.shbg{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(42px) brightness(.38) saturate(1.4);transform:scale(1.1);transition:background-image .5s}
+.shwrap{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:2vh;padding:3vh 4vw}
+.shtop{display:flex;justify-content:space-between;align-items:center;font-weight:900;letter-spacing:.14em;color:#c4a5ff;font-size:clamp(13px,1.3vw,22px);padding-right:clamp(0px,24vw,420px)}
+.shtop #shC{color:#fff;font-size:1.3em;letter-spacing:.06em}
+.shstage{position:relative;display:grid;place-items:center;min-height:0}
+.shph{position:relative;display:grid;place-items:center;animation:shIn .75s cubic-bezier(.2,.9,.25,1.15) both}
+.shph img{display:block;max-width:min(92vw,1600px);max-height:68vh;border-radius:18px;object-fit:contain;box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 0 4px rgba(255,255,255,.92);animation:kb var(--per) linear both}
+@keyframes shIn{0%{opacity:0;transform:scale(.82) rotate(-2.5deg) translateY(40px)}100%{opacity:1;transform:none}}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.045)}}
+.shnum{position:absolute;top:-24px;left:-24px;width:clamp(56px,6vw,112px);height:clamp(56px,6vw,112px);border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:900;font-size:clamp(26px,3vw,58px);box-shadow:0 8px 30px rgba(0,0,0,.5);border:4px solid #fff;animation:pop .45s .3s both}
+.shflash{position:absolute;inset:-20px;background:#fff;border-radius:22px;pointer-events:none;animation:shut .45s forwards}
+.shcap{text-align:center;font-size:clamp(20px,2.4vw,46px);font-weight:800;min-height:1.3em;animation:pop .5s .4s both;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.shbar{height:6px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}.shbar i{display:block;height:100%;width:0;background:var(--grad)}
+.shtitle{display:grid;gap:2vh;justify-items:center;text-align:center;animation:slam .5s ease-out both}
+.shtitle .k{font-size:clamp(14px,1.6vw,26px);font-weight:900;letter-spacing:.16em;color:#c4a5ff}
+.shtitle .h{font-size:clamp(40px,6.5vw,120px);font-weight:900;letter-spacing:-.03em;line-height:1.05;max-width:16ch;background:linear-gradient(180deg,#fff,#e9dcff);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.1em}
+.shld{font-size:clamp(14px,1.3vw,22px);color:#d8d0ff;font-weight:600}
+#shSkip{position:absolute;right:3vw;bottom:5vh;background:rgba(14,10,38,.8);border-color:rgba(255,255,255,.2);color:#fff;font-size:14px}
+.rvshow{position:fixed;inset:0;z-index:35;background:#07051a;color:#fff;overflow:hidden}
+.rvin{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:2.2vh;padding:4vh 4vw;justify-items:center;align-items:center;text-align:center}
+.rvin>.shtitle{grid-row:1/-1}
+.rvplace{font-weight:900;font-size:clamp(28px,4vw,80px);letter-spacing:-.02em;animation:slam .45s ease-out both;padding-bottom:.08em}
+.rvph{position:relative;display:grid;place-items:center;min-height:0;max-height:100%;animation:shIn .7s cubic-bezier(.2,.9,.25,1.15) both}
+.rvph img{display:block;max-width:min(88vw,1500px);max-height:56vh;border-radius:18px;object-fit:contain;box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 0 4px rgba(255,255,255,.9)}
+.rvwin img{box-shadow:0 0 0 6px #ffd166,0 0 90px rgba(255,209,102,.65)}
+.rvwho{display:flex;gap:1.6vw;align-items:center;justify-content:center;flex-wrap:wrap;font-size:clamp(24px,2.8vw,56px);font-weight:900;animation:pop .5s .45s both}
+.rvpts{font-variant-numeric:tabular-nums;background:var(--grad);border-radius:99px;padding:.12em .7em}
+.rvcap{font-size:clamp(16px,1.6vw,30px);font-weight:700;color:#e3dcff;animation:pop .5s .6s both}
+.rvdots{display:flex;gap:18px}.rvdots i{width:22px;height:22px;border-radius:50%;background:var(--grad);animation:bounce 1s infinite}.rvdots i:nth-child(2){animation-delay:.15s}.rvdots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-18px);opacity:1}}
+.rvskip{position:absolute;right:3vw;bottom:4vh;background:rgba(14,10,38,.8);border-color:rgba(255,255,255,.2);color:#fff;font-size:14px}
+@media(max-width:640px){.shtop{padding-right:0;margin-top:52px}.shph img{max-height:56vh}.shnum{top:-16px;left:-10px}.rvph img{max-height:46vh}}
+</style>
+<section id="s-show" class="screen" hidden><div class="shbg" id="shBg"></div><div class="shwrap"><div class="shtop"><span id="shK"></span><span id="shC"></span></div><div class="shstage" id="shStage"></div><div class="shcap" id="shCap"></div><div class="shbar"><i id="shBar"></i></div></div><button id="shSkip" hidden>Skip to voting ▸</button></section>
 <section id="s-vote" class="screen page" hidden><div class="inner">
   <div class="bar"><div class="prompt"><small id="vRound"></small><span id="vText" class="gtext"></span></div><div class="timer" id="vTimer">--:--</div></div>
   <p class="status" id="vStatus" style="margin-bottom:14px"></p>
@@ -581,6 +624,7 @@ body.tvhost .wide{grid-template-columns:minmax(0,1fr) minmax(0,26vw)}body.tvhost
   <div class="wide">
     <div><div class="tabs" id="rtabs" hidden><button data-t="sub" class="on">Submitted</button><button data-t="un">Unsubmitted <span id="unN"></span></button></div><div id="rsub"><div class="rpod" id="rpod"></div><div class="gal" id="rgal"></div></div><div class="gal" id="ugal" hidden></div></div>
     <div class="card"><h3 class="sh">Scores</h3><div class="board" id="rboard"></div>
+      <div class="sug rsug" id="rSug" hidden><div class="small mute" style="font-weight:700">Suggest for the next rounds</div><div class="row"><input id="rSugP" maxlength="80" placeholder="Suggest a prompt" autocomplete="off"><button id="rSugPGo">Add</button></div><div class="row"><input id="rSugC" list="cityList" placeholder="Suggest any city" autocomplete="off"><button id="rSugCGo">Add</button></div></div>
       <button class="go" id="next" style="width:100%;margin-top:16px" hidden>Next round</button>
       <p class="small mute" id="waitHost"></p>
     </div>
@@ -634,6 +678,7 @@ body.tvhost .wide{grid-template-columns:minmax(0,1fr) minmax(0,26vw)}body.tvhost
 .sgroup div button{min-height:26px;width:26px;padding:0;border-radius:50%;font-size:12px}
 </style>
 <div id="fxl"><div class="urgent" id="urgent" hidden></div><div class="big" id="big" hidden></div><div class="intro" id="intro" hidden></div><div class="shut" id="shut" hidden></div></div>
+<div class="rvshow" id="rvShow" hidden><div class="shbg" id="rvBg"></div><div class="rvin" id="rvIn"></div><button class="rvskip" id="rvSkip">Skip ▸</button></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <div id="ver" class="ver"></div>
 <canvas id="conf" hidden></canvas>
@@ -647,6 +692,10 @@ body.tvhost .wide{grid-template-columns:minmax(0,1fr) minmax(0,26vw)}body.tvhost
   <div class="prow"><span>Player list</span><div class="seg" data-pref="pl"><button data-v="1">Show</button><button data-v="0">Hide</button></div></div>
   <div class="mute" style="font-size:11px;text-align:right;opacity:.6" id="verSet"></div>
 </div>
+<div class="modal capmodal" id="capModal" hidden><div class="card"><div class="capico">📷</div><h2 class="gtext">Share this tab to play</h2>
+  <p class="mute">Street Snap takes your photos by capturing this tab. Share it now so the browser's pop-up never interrupts you mid-round.</p>
+  <ol><li>Click <b>Share this tab</b></li><li>In the pop-up, choose <b>This tab</b> and press <b>Share</b></li></ol>
+  <button class="go" id="capGo">Share this tab</button><button class="linkbtn" id="capLater">Not now</button></div></div>
 <div class="modal" id="sugModal" hidden><div class="card"><h3 class="sh">Suggestions</h3><div id="sugList"></div><button id="sugClose">Close</button></div></div>
 <div class="lb" id="lb" hidden><img id="lbImg" alt="Enlarged shot"></div>
 <div class="cover" id="cover" hidden><div class="card"><h2 id="coverT">Connecting...</h2><p class="mute" id="coverP"></p><button class="go" id="coverB" hidden>Back to start</button></div></div>
@@ -659,7 +708,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const VERSION='0.8.0';
+const VERSION='0.10.0';
 const PREFIX='streetsnap-v3-';
 const COLORS=['#4d6bff','#ff6a3d','#16a36a','#9b3fd6','#d9a000','#e0373b','#0f8fb3','#d6407f'];
 const INTRO_MS=6000,GRACE_MS=1500,PVOTE_MS=25000,MAX_UNLIMITED=20;
@@ -981,8 +1030,8 @@ const conns=new Map();
 const G={};const mine={};const X={};const ORDER={};const GT={};let ackRound=-1;
 const PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><rect width="160" height="100" fill="#17123b"/><text x="80" y="55" fill="#a59fd6" font-family="sans-serif" font-size="10" text-anchor="middle">Loading photo…</text></svg>');
 const imgOf=e=>(G[e]&&G[e].img)||'';
-function photoArrived(){if(!S)return;const o=ORDER[S.round];if(S.phase==='vote'&&o&&ackRound!==S.round&&o.every(imgOf)){ackRound=S.round;send({t:'loaded'})}if(S.phase==='vote')renderVote()}
-const DEFAULTS={preset:'classic',...PRESETS.classic.v,regions:Object.keys(REGIONS),uregions:Object.keys(UREGIONS),map:'world',same:true,mystery:false,spread:4023,std:STD.map((_,i)=>i),pp:true,pac:false,cvote:false,myprompts:'',places:'',key:''};
+function photoArrived(){if(!S)return;const o=ORDER[S.round];if((S.phase==='vote'||S.phase==='show')&&o&&ackRound!==S.round&&o.every(imgOf)){ackRound=S.round;send({t:'loaded'})}if(S.phase==='vote')renderVote()}
+const DEFAULTS={preset:'classic',...PRESETS.classic.v,regions:Object.keys(REGIONS),uregions:Object.keys(UREGIONS),map:'world',same:true,mystery:false,spread:4023,std:STD.map((_,i)=>i),pp:true,pac:false,cvote:false,sbr:true,myprompts:'',places:'',key:''};
 
 /* ---------- Host logic ---------- */
 function newHost(code,tv){
@@ -994,7 +1043,7 @@ function newHost(code,tv){
 function fixVip(){if(!H.tv)return;const v=H.players.get(H.vip);if(!v||!v.on){const n=active()[0];H.vip=n?n.id:null}}
 function pub(){
   const lim=+H.settings.saves;fixVip();
-  return {code:H.code,host:myId,tv:H.tv,vip:H.vip,vwait:H.phase==='vote'&&H.vwait,phase:H.phase,round:H.round,total:H.settings.rounds,settings:H.settings,prompt:H.prompt,pwin:H.pwin,locs:H.locs,
+  return {code:H.code,host:myId,tv:H.tv,vip:H.vip,show:H.phase==='show'?{at:H.showAt!=null?H.showAt-Date.now():null,per:H.showPer,n:H.items.length}:null,vwait:H.phase==='vote'&&H.vwait,phase:H.phase,round:H.round,total:H.settings.rounds,settings:H.settings,prompt:H.prompt,pwin:H.pwin,locs:H.locs,
     ballot:H.phase==='pvote'||H.phase==='cvote'?H.ballot.map(b=>({id:b.id,text:b.text,src:b.src,wt:b.city?b.city.wt||wikiTitle(b.city):undefined})):null,paused:H.paused,cwin:H.cwin,
     sug:{p:H.sug.p.map(x=>({t:x.t,by:x.by,name:x.name})),c:H.sug.c.map(x=>({t:x.t,by:x.by,name:x.name}))},
     live:H.phase==='pvote'||H.phase==='cvote'?Object.fromEntries(H.pvotes):H.phase==='vote'?Object.fromEntries(H.votes):null,
@@ -1013,7 +1062,8 @@ function draw(bag,pool){if(!H[bag].length)H[bag]=shuffle(pool);return H[bag].pop
 const pickCity=()=>{const c=H.cq.length?H.cq.pop():draw('bagC',cityPool());return {n:c.n,c:c.c,lat:c.lat,lng:c.lng,small:c.small?1:0,wt:wikiTitle(c)}};
 const active=()=>[...H.players.values()].filter(p=>p.on);
 function setTimer(ms,fn,grace=0){clearTimeout(H.timer);H.deadline=ms>0?Date.now()+ms:null;if(ms>0)H.timer=setTimeout(fn,ms+grace)}
-function startGame(){H.imgs=new Map();for(const p of H.players.values())p.score=0;H.history=[];H.round=0;H.bagP=[];H.bagC=[];H.saves=new Map();H.sugUsed=new Set();H.cq=shuffle(H.sug.c.map(sugCity).filter(Boolean));nextRound()}
+function startGame(){H.imgs=new Map();for(const p of H.players.values())p.score=0;H.history=[];H.round=0;H.bagP=[];H.bagC=[];H.saves=new Map();H.sugUsed=new Set();H.cq=shuffle(H.sug.c.map(sugCity).filter(Boolean));H.phase='starting';setTimer(START_MS,()=>{if(H.phase==='starting')nextRound()});push()}
+const START_MS=4500;
 function nextRound(){
   H.round++;H.teaser=[];H.prompt='';H.pwin=0;H.cwin=0;H.paused=false;H.pauseLeft=0;H.pitches=new Map();H.pready=new Set();H.ballot=[];H.pvotes=new Map();
   H.subs=new Map();H.ready=new Set();H.locked=new Set();H.shots=new Map();H.extras=new Map();H.votes=new Map();H.items=[];H.results=null;
@@ -1062,9 +1112,30 @@ function endPick(){
   for(const p of H.players.values())sendTo(p.id,galleryMsg(p.id));
   if(H.tv)onMsg(galleryMsg(null));
   H.loaded=new Set();
-  if(voters().length){H.phase='vote';H.vwait=true;H.deadline=null;clearTimeout(H.timer);H.timer=setTimeout(startVoteClock,VWAIT_MS);push()}else{H.phase='vote';endVote()}
+  if(H.items.length)startShow();else{H.phase='vote';endVote()}
 }
-const VWAIT_MS=20000;
+const VWAIT_MS=20000,SHOW_WAIT_MS=9000,SHOW_TITLE_MS=2600;
+/* Showcase: a title card while photos finish arriving (at most ~9 s), then each photo full screen in sync */
+function startShow(){
+  H.phase='show';H.showAt=null;H.showT0=Date.now();
+  H.showPer=Math.round(Math.max(2800,Math.min(5000,40000/H.items.length)));
+  clearTimeout(H.timer);H.deadline=null;H.timer=setTimeout(beginSlides,SHOW_WAIT_MS);push();maybeBegin();
+}
+function maybeBegin(){
+  if(H.phase!=='show'||H.showAt!=null||!voters().every(p=>H.loaded.has(p.id)))return;
+  clearTimeout(H.timer);H.timer=setTimeout(beginSlides,Math.max(0,SHOW_TITLE_MS-(Date.now()-H.showT0)));
+}
+function beginSlides(){
+  if(H.phase!=='show'||H.showAt!=null)return;
+  H.showAt=Date.now()+400;setTimer(400+H.items.length*H.showPer+700,startVote);push();
+}
+function startVote(){
+  if(H.phase!=='show')return;clearTimeout(H.timer);H.phase='vote';
+  if(!voters().length){endVote();return}
+  if(voters().every(p=>H.loaded.has(p.id))){H.vwait=false;setTimer(+H.settings.vote*1000,endVote,800)}
+  else{H.vwait=true;H.deadline=null;H.timer=setTimeout(startVoteClock,VWAIT_MS)}
+  push();
+}
 function startVoteClock(){if(H.phase!=='vote'||!H.vwait)return;H.vwait=false;setTimer(+H.settings.vote*1000,endVote,800);push()}
 function galleryMsg(pid){return {t:'gallery',round:H.round,items:H.items.map(i=>({eid:i.eid,cap:i.cap})),mine:H.items.filter(i=>i.owner===pid).map(i=>i.eid)}}
 /* One photo per message, so a slow or lost message only affects that photo */
@@ -1105,7 +1176,7 @@ function hostHandle(pid,m,conn){
     if(H.phase!=='lobby'&&H.phase!=='final'&&!H.settings.same&&!H.locs[m.id])H.locs[m.id]=pickCity();
     push();if(isNew&&H.phase==='lobby')sendAll({t:'fx',k:'join',name:p.name});
     if(H.phase==='reveal')sendTo(m.id,extrasMsg());
-    if((H.phase==='vote'||H.phase==='reveal')&&H.items.length){sendTo(m.id,galleryMsg(m.id));for(const i of H.items){const x=H.imgs.get(i.eid);if(x)sendTo(m.id,{t:'img',round:H.round,eid:i.eid,img:x.img,cap:x.cap})}}
+    if((H.phase==='show'||H.phase==='vote'||H.phase==='reveal')&&H.items.length){sendTo(m.id,galleryMsg(m.id));for(const i of H.items){const x=H.imgs.get(i.eid);if(x)sendTo(m.id,{t:'img',round:H.round,eid:i.eid,img:x.img,cap:x.cap})}}
     return;
   }
   if(!pid||!H.players.has(pid))return;
@@ -1132,6 +1203,8 @@ function hostHandle(pid,m,conn){
     for(const it of (Array.isArray(m.items)?m.items:[]).slice(0,40)){const img=safeImg(it&&it.img);if(!img)continue;size+=img.length;if(size>8e6)break;const l=it.loc||{};
       out.push({img,cap:clean(it.cap,100),loc:{n:clean(l.n,40),c:clean(l.c,40),lat:+l.lat||0,lng:+l.lng||0}})}
     H.extras.set(pid,out);
+  }else if(m.t==='loaded'&&H.phase==='show'){
+    H.loaded.add(pid);maybeBegin();
   }else if(m.t==='loaded'&&H.phase==='vote'){
     H.loaded.add(pid);if(H.vwait&&voters().every(p=>H.loaded.has(p.id)))startVoteClock();
   }else if(m.t==='need'&&Array.isArray(m.eids)){
@@ -1149,7 +1222,7 @@ function hostHandle(pid,m,conn){
   }else if(m.t==='honk'&&H.paused){
     const now=Date.now();if((H.honkT.get(pid)||0)>now-1200)return;H.honkT.set(pid,now);
     sendAll({t:'fx',k:'honk',name:H.players.get(pid).name,v:Math.floor(Math.random()*4)});
-  }else if(m.t==='sug'&&H.phase==='lobby'){
+  }else if(m.t==='sug'&&(H.phase==='lobby'||sugOpen())){
     const who=H.players.get(pid),list=m.k==='c'?H.sug.c:H.sug.p;if(list.length>=40)return err('Suggestion list is full.');
     if(m.k!=='c'&&!H.settings.pp)return err('Prompt suggestions are off.');
     let t=clean(m.text,80);if(!t)return;
@@ -1162,8 +1235,9 @@ function hostHandle(pid,m,conn){
       if(!city)return err('Couldn\'t find that city.');t=cityLabel(city);
     }
     if(list.some(x=>x.t.toLowerCase()===t.toLowerCase()))return err('Already suggested.');
-    list.push({t,by:pid,name:who.name,city});push();
-  }else if(m.t==='unsug'&&H.phase==='lobby'){
+    list.push({t,by:pid,name:who.name,city});if(city&&H.phase!=='lobby')H.cq.push(city);
+    if(H.phase!=='lobby')sendAll({t:'fx',k:'sug',name:who.name,text:t});push();
+  }else if(m.t==='unsug'&&(H.phase==='lobby'||sugOpen())){
     const list=m.k==='c'?H.sug.c:H.sug.p,i=+m.i,x=list[i];if(!x||(x.by!==pid&&pid!==myId&&pid!==H.vip))return;list.splice(i,1);push();
   }else if(m.t==='act'&&H.tv&&pid===H.vip){
     doHost(String(m.a||''),typeof m.arg==='string'?m.arg:undefined);
@@ -1175,12 +1249,13 @@ function hostHandle(pid,m,conn){
     const img=safeImg(m.img);if(!img||img.length>60000)return;H.teaser.push(img);if(H.teaser.length>40)H.teaser.shift();if(S)render();
   }
 }
+const sugOpen=()=>H.phase==='reveal'&&H.settings.sbr!==false;
 function cleanSettings(st){
   const o={...H.settings};
   for(const k of PKEYS){const v=+st[k];if(isFinite(v)&&v>=0&&v<=1000)o[k]=v}
   if(![15,30,45,60].includes(+o.pick))o.pick=30;
   if([1609,4023,8047].includes(+st.spread))o.spread=+st.spread;
-  for(const k of ['same','cvote','pac','pp'])o[k]=!!st[k];
+  for(const k of ['same','cvote','pac','pp','sbr'])o[k]=!!st[k];
   o.map=st.map==='usa'?'usa':'world';
   if(Array.isArray(st.regions))o.regions=st.regions.filter(r=>r in REGIONS);
   if(Array.isArray(st.uregions))o.uregions=st.uregions.filter(r=>r in UREGIONS);
@@ -1208,6 +1283,7 @@ function doHost(a,arg){
   else if(a==='endShoot'){H.paused=false;endShoot()}
   else if(a==='endPick')endPick();
   else if(a==='endVote')endVote();
+  else if(a==='skipShow')startVote();
   else if(a==='next'&&H.phase==='reveal'){if(H.round<H.settings.rounds)nextRound();else{H.phase='final';push()}}
   else if(a==='lobby'&&H.phase!=='lobby'){clearTimeout(H.timer);H.deadline=null;H.paused=false;H.phase='lobby';H.round=0;H.results=null;H.history=[];H.ballot=[];H.items=[];for(const p of H.players.values())p.score=0;for(const id of [...H.players.keys()])if(!H.players.get(id).on)H.players.delete(id);push();sendAll({t:'fx',k:'ended'})}
   else if(a==='again'&&H.phase==='final'){H.phase='lobby';H.round=0;H.results=null;H.history=[];for(const p of H.players.values())p.score=0;for(const id of [...H.players.keys()])if(!H.players.get(id).on)H.players.delete(id);push()}
@@ -1324,7 +1400,7 @@ function send(m){if(isHost)hostHandle(myId,m);else if(hostConn&&hostConn.open)ho
 function onMsg(m){
   if(!m||typeof m!=='object')return;
   if(m.t==='state'&&!isHost)applyState(m.s);
-  else if(m.t==='img'){if(typeof m.eid!=='string')return;const img=safeImg(m.img);if(!img)return;G[m.eid]={img,cap:clean(m.cap,100)};for(const el of $$('img[data-eid]'))if(el.dataset.eid===m.eid){el.src=img;el.classList.remove('ldg')}photoArrived()}
+  else if(m.t==='img'){if(typeof m.eid!=='string')return;const img=safeImg(m.img);if(!img)return;G[m.eid]={img,cap:clean(m.cap,100)};for(const el of $$('img[data-eid]'))if(el.dataset.eid===m.eid){el.src=img;el.classList.remove('ldg')}if(showCur===m.eid)$('#shBg').style.backgroundImage=`url("${img}")`;photoArrived()}
   else if(m.t==='gallery'){if(Array.isArray(m.items)){ORDER[m.round]=[];GT[m.round]=Date.now();for(const i of m.items)if(i&&typeof i.eid==='string'){ORDER[m.round].push(i.eid);G[i.eid]={img:(G[i.eid]&&G[i.eid].img)||safeImg(i.img),cap:clean(i.cap,100)}}}photoArrived();mine[m.round]=Array.isArray(m.mine)?m.mine:[];if(S)render()}
   else if(m.t==='extras'){if(Array.isArray(m.items))X[m.round]=m.items.map(i=>({name:clean(i.name),img:safeImg(i.img),cap:clean(i.cap,100),loc:i.loc&&typeof i.loc==='object'?{n:clean(i.loc.n,40),c:clean(i.loc.c,40),lat:+i.loc.lat||0,lng:+i.loc.lng||0}:null}));if(S)render()}
   else if(m.t==='kicked'){kicked=true;cover('Removed','The host removed you from the game.',true)}
@@ -1332,6 +1408,7 @@ function onMsg(m){
     if(m.k==='extend'){sfx.extend();toast('+'+fmtSave(m.sec)+' · '+clean(m.name)+' used a time save');cue={...cue,60:0,30:0,up:0,last:0,auto:0}}
     else if(m.k==='join')sfx.pop();
     else if(m.k==='ended')toast('The host ended the game.');
+    else if(m.k==='sug'){if(clean(m.name)!==myName)toast(clean(m.name)+' suggested '+clean(m.text,80),2200)}
     else if(m.k==='honk'){sfx.honk(m.v);toast(clean(m.name)+' honked at the host',1400);const c=$('#pauseCard');c.classList.remove('honked');void c.offsetWidth;c.classList.add('honked')}
     else if(m.k==='err')toast(clean(m.m,120));
   }
@@ -1339,7 +1416,7 @@ function onMsg(m){
 
 /* ---------- State → screen ---------- */
 let deadline=null,lastKey='',myVote=null,myRanks=[],myPV=null,cue={},phaseStartRemain=0;
-const SCREEN={lobby:'lobby',pvote:'pvote',cvote:'pvote',intro:'play',shoot:'play',pick:'pick',vote:'vote',reveal:'reveal',final:'final'};
+const SCREEN={lobby:'lobby',starting:'lobby',show:'show',pvote:'pvote',cvote:'pvote',intro:'play',shoot:'play',pick:'pick',vote:'vote',reveal:'reveal',final:'final'};
 function applyState(s){
   if(!s||typeof s!=='object')return;
   const key=s.phase+':'+s.round,prev=S&&S.phase;
@@ -1352,11 +1429,25 @@ function onPhase(ph,prev){
   if(ph==='pick'&&ed&&!$('#ed').hidden)edSubmit(true);
   if(ph!=='shoot'&&ph!=='intro'&&ph!=='pick')closeEditor();
   if(ph==='lobby'){for(const k in ORDER)delete ORDER[k];ackRound=-1;for(const k in G)delete G[k];for(const k in mine)delete mine[k];for(const k in X)delete X[k];albumKey='';vgalKey='';revealKey='';finalKey=''}
+  if((ph==='pvote'||ph==='cvote')&&prev==='starting'){$('#intro').hidden=true}
   if(ph==='pvote'||ph==='cvote'){const v=$('#s-pvote .vhead');v.classList.remove('swap');void v.offsetWidth;v.classList.add('swap');sfx.whoosh()}
   if(ph==='intro'){resetShoot();playIntro(S.remain)}
+  if(ph==='starting')playStart(S.remain);
   if(ph==='shoot'){if(prev==='intro'){slam('<div class="h">GO!</div>','go',800);sfx.go()}}
   if(ph==='pick'){startPick();if(prev==='shoot'){slam('<div class="k">TIME\'S UP</div><div class="h">Pick your best</div>','',1100);sfx.whoosh()}}
   if(ph==='vote'){slam('<div class="h">Vote!</div>','',1000);sfx.whoosh();photoArrived()}
+  if(ph==='show'){showKey='';showIdx=-2;sfx.drum();photoArrived()}
+  if(ph!=='show')stopShow();
+  if(ph!=='reveal'){rvTimers.forEach(clearTimeout);rvTimers=[];$('#rvShow').hidden=true}
+}
+function playStart(remain){
+  const start=performance.now()-(START_MS-(remain??START_MS));
+  const steps=[[0,()=>{slam(`<div class="k">THE HOST STARTED THE GAME</div><div class="h" style="margin-top:12px">Get ready!</div><div class="k" style="margin-top:18px">${S.total} ROUND${S.total==1?'':'S'}</div>`,'',0);sfx.fanfare()}],
+    [1500,()=>{slam('<div class="c">3</div>','',0);sfx.count()}],[2500,()=>{slam('<div class="c">2</div>','',0);sfx.count()}],[3500,()=>{slam('<div class="c">1</div>','',0);sfx.count()}]];
+  (playIntro.timers||[]).forEach(clearTimeout);playIntro.timers=[];
+  const now=performance.now()-start;let last=null;
+  for(const [at,fn] of steps){if(at<=now)last=fn;else playIntro.timers.push(setTimeout(()=>{if(S.phase==='starting')fn()},at-now))}
+  if(last)last();
 }
 function playIntro(remain){
   const start=performance.now()-(INTRO_MS-(remain??INTRO_MS)),l=myLoc(),place=placeName(l,S.settings.mystery);
@@ -1378,9 +1469,9 @@ function render(){
   $('#corner').hidden=ph==='lobby';$('#hostEnd').hidden=!ctl()||ph==='lobby';if(ph!=='shoot')$('#ext').hidden=true;$('#hCode').hidden=false;$('#hCode').textContent='ROOM '+S.code;$('#cLeave').hidden=false;
   if(ph!=='shoot')shotModeOff();document.body.classList.toggle('guest',!canEdit());
   if((ph==='pvote'||ph==='cvote')&&!tvHost())warmUp();
-  capBtns();
+  capBtns();capNag();
   const tvs=tvHost()&&['intro','shoot','pick'].includes(ph);
-  if(tvs)renderTV();else ({lobby:renderLobby,pvote:renderPVote,cvote:renderPVote,intro:renderShoot,shoot:renderShoot,pick:renderPick,vote:renderVote,reveal:renderReveal,final:renderFinal}[ph]||(()=>{}))();
+  if(tvs)renderTV();else ({lobby:renderLobby,starting:renderLobby,show:renderShow,pvote:renderPVote,cvote:renderPVote,intro:renderShoot,shoot:renderShoot,pick:renderPick,vote:renderVote,reveal:renderReveal,final:renderFinal}[ph]||(()=>{}))();
   $('#tvTimer').hidden=!tvs;$('#ver').hidden=!(ph==='lobby'||ph==='final');
   $('#pauseOv').hidden=!(S.paused&&ph==='shoot');$('#resume').hidden=!ctl();$('#pauseTxt').textContent=ctl()?'Everyone is waiting on you.':'The host paused the game.';$('#honk').hidden=ctl()||tvHost();
   const id=tvs?'s-tv':'s-'+SCREEN[ph];
@@ -1435,7 +1526,7 @@ function fillForm(st){
   for(const c of form.querySelectorAll('[name=reg]'))c.checked=(st.regions||[]).includes(c.value);
   for(const c of form.querySelectorAll('[name=ureg]'))c.checked=(st.uregions||[]).includes(c.value);
   for(const c of form.querySelectorAll('[name=stdp]'))c.checked=(st.std||[]).includes(+c.value);
-  form.pp.checked=!!st.pp;
+  form.pp.checked=!!st.pp;form.sbr.checked=st.sbr!==false;
   for(const b of $$('#presets button'))b.classList.toggle('on',b.dataset.p===st.preset);
   if(document.activeElement!==form.key)form.key.value=canEdit()?st.key:(st.key?'Set by host':'');
 }
@@ -1444,7 +1535,7 @@ function readForm(){
   const cur=(H&&H.settings)||(S&&S.settings)||DEFAULTS,map=form.map.value||'world';
   const st={spread:+form.spread.value,same:form.same.checked,mystery:false,cvote:form.cvote.checked,pac:form.pac.checked,map,
     regions:regMap==='world'?[...form.querySelectorAll('[name=reg]:checked')].map(c=>c.value):cur.regions,
-    uregions:regMap==='usa'?[...form.querySelectorAll('[name=ureg]:checked')].map(c=>c.value):cur.uregions,std:[...form.querySelectorAll('[name=stdp]:checked')].map(c=>+c.value),pp:form.pp.checked,
+    uregions:regMap==='usa'?[...form.querySelectorAll('[name=ureg]:checked')].map(c=>c.value):cur.uregions,std:[...form.querySelectorAll('[name=stdp]:checked')].map(c=>+c.value),pp:form.pp.checked,sbr:form.sbr.checked,
     myprompts:'',places:'',key:form.key.value.trim().slice(0,100)};
   for(const k of PKEYS)st[k]=+form[k].value;st.preset=matchPreset(st);return st;
 }
@@ -1460,8 +1551,8 @@ function renderLobby(){
   if(typeof qrcode!=='function')$('#qr').hidden=true;
   $('#plist').innerHTML=S.players.map(p=>`<li class="${p.on?'':'off'}">${avatar(p)}<span>${esc(p.name)}</span><span class="tag">${p.id===S.host?'HOST':p.id===S.vip?'VIP':p.id===myId?'YOU':''}</span>${S.tv&&S.vip===myId&&p.id!==myId&&p.on?`<button class="kick" data-vip="${esc(p.id)}" title="Make ${esc(p.name)} the VIP">♛</button>`:''}${canEdit()&&p.id!==myId?`<button class="kick" data-kick="${esc(p.id)}" title="Kick ${esc(p.name)}">✕</button>`:''}</li>`).join('');
   fillForm(S.settings);renderSug();
-  for(const el of form.elements)el.disabled=!canEdit();
-  $('#start').hidden=!canEdit();
+  for(const el of form.elements)el.disabled=!canEdit()||S.phase!=='lobby';
+  $('#start').hidden=!canEdit();$('#start').disabled=S.phase!=='lobby';
   const n=onPlayers().length;
   $('#startNote').textContent=tvHost()?(n<1?'Join on your phone to play':vipName()?vipName()+' (VIP) can also start':''):ctl()?(n<2?'Voting needs 2+ players':''):S.tv?'Waiting for the VIP to start…':'Waiting for the host to start…';$('#pCount').textContent=n;
   $('#sugPRow').hidden=!S.settings.pp;
@@ -1473,7 +1564,7 @@ function renderSug(){
   const row=(x,k,i)=>`<div>${esc(x.t)}<i>${esc(x.by===myId?'you':x.name)}</i>${x.by===myId||ctl()?`<button data-us="${k}" data-i="${i}" title="Remove">✕</button>`:''}</div>`;
   $('#sugList').innerHTML=(tot?'':'<p class="mute">No suggestions yet.</p>')+(sg.p.length?`<div class="sgroup"><h4>PROMPTS</h4>${sg.p.map((x,i)=>row(x,'p',i)).join('')}</div>`:'')+(sg.c.length?`<div class="sgroup" style="margin-top:10px"><h4>CITIES</h4>${sg.c.map((x,i)=>row(x,'c',i)).join('')}</div>`:'');
 }
-async function addSug(k){const el=$(k==='p'?'#sugP':'#sugC'),btn=el.nextElementSibling;let t=clean(el.value,80);if(!t)return;
+async function addSug(k,where){const el=$(where==='r'?(k==='p'?'#rSugP':'#rSugC'):(k==='p'?'#sugP':'#sugC')),btn=el.nextElementSibling;let t=clean(el.value,80);if(!t)return;
   if(k==='p'){send({t:'sug',k,text:t});el.value='';sfx.pop();plusOne(btn);return}
   const known=findCity(t,S&&S.settings.map);
   if(known){send({t:'sug',k,text:cityLabel(known)});el.value='';sfx.pop();plusOne(btn);return}
@@ -1489,6 +1580,8 @@ $('#sugClose').addEventListener('click',()=>{$('#sugModal').hidden=true});
 $('#sugModal').addEventListener('click',e=>{if(e.target.id==='sugModal')$('#sugModal').hidden=true});
 $('#sugPGo').addEventListener('click',()=>addSug('p'));$('#sugCGo').addEventListener('click',()=>addSug('c'));
 $('#sugP').addEventListener('keydown',e=>{if(e.key==='Enter')addSug('p')});$('#sugC').addEventListener('keydown',e=>{if(e.key==='Enter')addSug('c')});
+$('#rSugPGo').addEventListener('click',()=>addSug('p','r'));$('#rSugCGo').addEventListener('click',()=>addSug('c','r'));
+$('#rSugP').addEventListener('keydown',e=>{if(e.key==='Enter')addSug('p','r')});$('#rSugC').addEventListener('keydown',e=>{if(e.key==='Enter')addSug('c','r')});
 $('#sugList').addEventListener('click',e=>{const b=e.target.closest('[data-us]');if(b)send({t:'unsug',k:b.dataset.us,i:+b.dataset.i})});
 $('#plist').addEventListener('click',e=>{const v=e.target.closest('[data-vip]');if(v){send({t:'vip',id:v.dataset.vip});return}const b=e.target.closest('[data-kick]');if(b)hostAction('kick',b.dataset.kick)});
 $('#copy').addEventListener('click',async()=>{const v=baseLink()+'#'+(S?S.code:'');try{await navigator.clipboard.writeText(v);toast('Link copied')}catch(e){toast('Couldn\'t copy. Share the code.')}});
@@ -1724,6 +1817,15 @@ function capBtns(){
     b.innerHTML=on?'<b>✓ Capture ready</b>':'<b>📷 Turn on Capture now</b><small>Share this tab once so snapping is instant</small>'}
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-cap]')&&!capOn())ensureCapture()});
+/* Desktop players are asked to share the tab as soon as they reach the lobby, and again at each vote until they do */
+const capSkip=new Set();
+function capNag(){
+  const m=$('#capModal');
+  if(!S||window.SS_NOCAPNAG||!canCapture()||tvHost()||capOn()||!['lobby','pvote','cvote'].includes(S.phase)||capSkip.has(S.phase+':'+S.round)){m.hidden=true;return}
+  m.hidden=false;
+}
+$('#capGo').addEventListener('click',async()=>{const ok=await ensureCapture();if(ok){$('#capModal').hidden=true;toast('✓ Capture ready. Snapping will be instant.',2500)}else toast('Choose "This tab" and press Share.')});
+$('#capLater').addEventListener('click',()=>{capSkip.add(S.phase+':'+S.round);$('#capModal').hidden=true});
 
 async function ensureCapture(){
   if(capOn())return true;if(!canCapture())return false;
@@ -2081,6 +2183,40 @@ $('#vgal').addEventListener('click',e=>{
 });
 $('#endVote').addEventListener('click',()=>hostAction('endVote'));
 
+/* ---------- Showcase: each photo full screen, one at a time, in sync on every device ---------- */
+let showKey='',showIdx=-2,showT=null,showStartLocal=null,showCur='';
+function stopShow(){cancelAnimationFrame(showT);showT=null;showStartLocal=null;showCur=''}
+function renderShow(){
+  const sh=S.show||{},k=S.round+':'+(sh.at!=null);
+  $('#shK').textContent=roundLabel();
+  $('#shSkip').hidden=!ctl();
+  if(k!==showKey){showKey=k;showStartLocal=sh.at!=null?performance.now()+sh.at:null;showIdx=-2}
+  if(!showT)showLoop();
+  if(showStartLocal==null)showTitle();
+}
+function showTitle(){
+  const o=ORDER[S.round]||[],have=o.filter(imgOf).length;
+  $('#shC').textContent='';$('#shCap').textContent='';$('#shBar').style.width='0';
+  const html=`<div class="shtitle"><div class="k">THE SHOTS ARE IN</div><div class="h">${esc(S.prompt)}</div><div class="k">${o.length} PHOTO${o.length===1?'':'S'} · VOTING NEXT</div><div class="shld">${have<o.length?`Loading photos ${have}/${o.length}…`:'Get ready…'}</div></div>`;
+  if($('#shStage').dataset.k!==html){$('#shStage').dataset.k=html;$('#shStage').innerHTML=html}
+}
+function showLoop(){
+  showT=requestAnimationFrame(showLoop);
+  if(!S||S.phase!=='show'||showStartLocal==null)return;
+  const per=S.show.per,o=ORDER[S.round]||[],i=Math.floor((performance.now()-showStartLocal)/per);
+  if(i===showIdx||i<0)return;showIdx=i;
+  if(i>=o.length){$('#shStage').dataset.k='';$('#shStage').innerHTML='<div class="shtitle"><div class="h">Time to vote!</div></div>';$('#shC').textContent='';$('#shCap').textContent='';return}
+  const e=o[i],g=G[e]||{},img=imgOf(e);showCur=e;
+  $('#shC').textContent=`${i+1} / ${o.length}`;
+  $('#shBg').style.backgroundImage=img?`url("${img}")`:'none';
+  $('#shStage').dataset.k='';
+  $('#shStage').innerHTML=`<div class="shph" style="--per:${per}ms"><img src="${esc(img||PH)}" data-eid="${esc(e)}" alt="Photo ${i+1}"><span class="shnum">${i+1}</span><i class="shflash"></i></div>`;
+  $('#shCap').textContent=g.cap?'“'+g.cap+'”':'';$('#shCap').style.animation='none';void $('#shCap').offsetWidth;$('#shCap').style.animation='';
+  const b=$('#shBar');b.style.transition='none';b.style.width='0';void b.offsetWidth;b.style.transition=`width ${per}ms linear`;b.style.width='100%';
+  sfx.shutter();
+}
+$('#shSkip').addEventListener('click',()=>hostAction('skipShow'));
+
 /* ---------- Reveal (staged, last place first) ---------- */
 let revealKey='',revealDone=false;
 function shotCard(r,veil){
@@ -2096,30 +2232,58 @@ function renderReveal(){
   $('#rRound').textContent=roundLabel()+' · RESULTS';$('#rText').textContent=S.prompt;
   const rs=S.results||[],key=S.round+':'+rs.length;
   if(key!==revealKey){
-    revealKey=key;revealDone=false;
+    revealKey=key;revealDone=false;$('#rvShow').hidden=true;
     $('#rsub').hidden=false;$('#ugal').hidden=true;for(const x of $$('#rtabs button'))x.classList.toggle('on',x.dataset.t==='sub');
     const pod=$('#rpod'),gal=$('#rgal');
     if(!rs.length){pod.innerHTML='';gal.innerHTML='<p class="mute">Nobody submitted a snap this round.</p>';revealDone=true}
     else{
       const top=rs.slice(0,3),rest=rs.slice(3);
-      const slot=(r,k)=>r?`<div class="slot s${k+1}" data-k="${k}">${shotCard(r,true)}<div class="base">${k+1}</div></div>`:'<div class="slot empty"></div>';
+      const slot=(r,k)=>r?`<div class="slot s${k+1}" data-k="${k}">${shotCard(r,false)}<div class="base">${k+1}</div></div>`:'<div class="slot empty"></div>';
       pod.innerHTML=slot(top[1],1)+slot(top[0],0)+slot(top[2],2);
-      gal.innerHTML=rest.map(r=>shotCard(r,true)).join('');sfx.drum();
-      const order=rest.map((r,i)=>({r,el:()=>gal.children[i]})).reverse().concat([2,1,0].filter(k=>top[k]).map(k=>({r:top[k],k,el:()=>pod.querySelector(`.slot[data-k="${k}"] .shot`)})));
-      const gap=Math.max(350,Math.min(900,6000/Math.max(1,rest.length)));let i=0;
-      const step=()=>{if(S.phase!=='reveal'||revealKey!==key)return;const o=order[i];if(!o)return;
-        const div=document.createElement('div');div.innerHTML=shotCard(o.r,false);o.el().replaceWith(div.firstElementChild);i++;
-        if(i>=order.length){if(o.r.win){sfx.fanfare();confetti()}else sfx.pop();revealDone=true;renderReveal()}
-        else{sfx.pop();setTimeout(step,order[i].k!=null?1300:gap)}};
-      setTimeout(step,reduced?200:1200);
+      gal.innerHTML=rest.map(r=>shotCard(r,false)).join('');
+      playReveal(rs,key);
     }
   }
   const xs=X[S.round]||[];
   $('#rtabs').hidden=!revealDone||!xs.length;$('#unN').textContent=xs.length?`(${xs.length})`:'';
   const uk=S.round+':'+xs.length;if($('#ugal').dataset.k!==uk){$('#ugal').dataset.k=uk;$('#ugal').innerHTML=xs.map(outCard).join('')}
   board($('#rboard'));
+  const so=S.settings.sbr!==false&&S.round<S.total&&!tvHost();$('#rSug').hidden=!so;$('#rSugP').closest('.row').hidden=!S.settings.pp;
   $('#next').hidden=!ctl()||!revealDone;$('#next').textContent=S.round<S.total?'Next round':'Final results';
   $('#waitHost').textContent=ctl()?'':revealDone?(S.tv?'Waiting for the VIP…':'Waiting for host…'):'';
+}
+/* Full-screen countdown: last place first, then 3rd, 2nd, a drumroll, and the winner */
+const PLACE=['WINNER','2ND PLACE','3RD PLACE'];
+let rvTimers=[];
+function endReveal(key){rvTimers.forEach(clearTimeout);rvTimers=[];$('#rvShow').hidden=true;if(revealKey===key&&!revealDone){revealDone=true;renderReveal()}}
+function playReveal(rs,key){
+  rvTimers.forEach(clearTimeout);rvTimers=[];
+  const ov=$('#rvShow'),inn=$('#rvIn'),n=rs.length,rest=Math.max(0,n-3);
+  const dRest=Math.round(Math.max(1700,Math.min(3000,12000/Math.max(1,rest))));
+  const seq=[];
+  for(let k=n-1;k>=0;k--){const r=rs[k],place=k+1,win=!!r.win||place===1;
+    if(place===1&&n>1)seq.push({drum:true,d:2000});
+    seq.push({r,place,win:win&&r.votes>0||place===1,d:place===1?5200:place<=3?3400:dRest})}
+  ov.hidden=false;let t=reduced?0:600;
+  inn.innerHTML=`<div class="shtitle"><div class="k">${esc(roundLabel())} · RESULTS</div><div class="h">${esc(S.prompt)}</div></div>`;sfx.drum();
+  for(const st of seq){
+    rvTimers.push(setTimeout(()=>{if(S.phase!=='reveal'||revealKey!==key)return;showRevealStep(st)},t));t+=reduced?250:st.d;
+  }
+  rvTimers.push(setTimeout(()=>endReveal(key),t+(reduced?0:600)));
+  $('#rvSkip').onclick=()=>endReveal(key);
+}
+function showRevealStep(st){
+  const inn=$('#rvIn');
+  if(st.drum){inn.innerHTML='<div class="shtitle"><div class="k">AND THE WINNER IS…</div><div class="rvdots"><i></i><i></i><i></i></div></div>';$('#rvBg').style.backgroundImage='none';sfx.drum();return}
+  const r=st.r,g=G[r.eid]||{},img=g.img||'',lbl=st.place<=3?PLACE[st.place-1]:'#'+st.place;
+  $('#rvBg').style.backgroundImage=img?`url("${img}")`:'none';
+  inn.innerHTML=`<div class="rvplace ${st.place===1?'gtext':''}">${lbl}</div>
+    <div class="rvph${st.place===1?' rvwin':''}"><img src="${esc(img||PH)}" data-eid="${esc(r.eid)}" alt="Snap by ${esc(r.name)}"><i class="shflash"></i></div>
+    <div class="rvwho"><span>${esc(r.name)}</span><span class="rvpts"><b data-to="${r.votes}">0</b> pt${r.votes===1?'':'s'}</span></div>${r.cap?`<div class="rvcap">“${esc(r.cap)}”</div>`:''}`;
+  const b=inn.querySelector('[data-to]'),to=+b.dataset.to,t0=performance.now(),dur=Math.min(1200,300+to*120);
+  const tick=()=>{const k=Math.min(1,(performance.now()-t0)/dur);b.textContent=Math.round(to*k*k*(3-2*k));if(k<1)requestAnimationFrame(tick)};
+  setTimeout(()=>requestAnimationFrame(tick),550);
+  if(st.place===1){sfx.fanfare();setTimeout(confetti,300)}else if(st.place<=3)sfx.extend();else sfx.shutter();
 }
 function outCard(x){return `<div class="shot"><img src="${esc(x.img)}" alt="Unsubmitted shot by ${esc(x.name)}"><div class="meta"><div class="row" style="margin-top:0"><b>${esc(x.name)}</b></div>${x.cap?`<div class="cap">${esc(x.cap)}</div>`:''}<div class="row"><span class="small mute">${esc(placeName(x.loc,false))}</span><a href="${esc(mapsLink(x.loc))}" target="_blank" rel="noopener">Visit spot</a>${x.img?`<a href="${esc(x.img)}" download="street-snap-unsubmitted.jpg">Download</a>`:''}</div></div></div>`}
 $('#rtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const un=b.dataset.t==='un';for(const x of $$('#rtabs button'))x.classList.toggle('on',x===b);$('#rsub').hidden=un;$('#ugal').hidden=!un});
@@ -2148,7 +2312,7 @@ $('#again').addEventListener('click',()=>hostAction('again'));
 
 /* Photos that haven't arrived after a while are requested again (a lost relay message only costs that photo) */
 setInterval(()=>{
-  if(!S||isHost||!['vote','reveal','final'].includes(S.phase))return;
+  if(!S||isHost||!['show','vote','reveal','final'].includes(S.phase))return;
   const rounds=S.phase==='final'?Object.keys(ORDER):[String(S.round)],miss=[];
   for(const r of rounds){if(Date.now()-(GT[r]||0)<5000)continue;for(const e of ORDER[r]||[])if(!imgOf(e))miss.push(e)}
   if(miss.length)send({t:'need',eids:miss.slice(0,6)});
