@@ -5,6 +5,31 @@ Newest first. The live game is `Street_Snap.html`; every earlier version is kept
 Version numbers: the middle number goes up for a big change, the last number for fixes and tweaks.
 Build numbers in brackets are the order the files were made.
 
+## 0.10.3
+- iPads and phones: the lobby for joining players no longer shows the host's settings panel, so it fits on one screen without scrolling.
+- Screenshot auto-crop is stricter about the pink corner markers, so a pinkish street scene can't confuse it.
+
+## 0.10.2
+- Bigger stockpile of spots: up to three spots stay fully loaded and waiting on computers (two with a Google key on phones, one without), refilling two at a time, so several quick New Spots in a row are instant.
+- Spots confirmed to have Street View are saved per city on each device (up to 60), with Google's exact panorama. If the ready queue runs dry, a saved spot opens instantly with no lookup, while fresh spots keep being found so places don't repeat.
+- With a Google key, the "Finding a street…" veil only appears when the game is genuinely still searching.
+- New home screen: "Hit the Street. Snap the Shot." with a friendlier description.
+
+## 0.10.1
+- Built-in Google Maps key: every spot is checked with Google's Street View service before it's shown, so no more grey "no Street View" screens or long searches. A host can still paste a different key in the lobby.
+- Key mode now preloads too: the first spot loads during the vote, and New Spot switches instantly to a panorama that's already loaded.
+- Google's address card is hidden in key mode, like in the free viewer.
+- If the key ever fails, the game falls back to the free viewer automatically.
+
+## 0.10.0 · Photo showcase
+- New showcase between picking and voting: a "The shots are in" title card (it waits a few seconds for everyone's photos to arrive), then every photo full screen, one at a time, on every device in sync: big number, caption, shutter flash, slow zoom, a blurred backdrop from the photo, and a progress bar. About 5 seconds per photo, shorter when there are lots. Voting opens when it ends. The host or VIP can skip to voting.
+- New results reveal: a full-screen countdown from last place to the winner. Each photo shows the photographer's name and points counting up, then 3rd and 2nd place, a drumroll ("And the winner is…"), and the winner with fanfare and confetti. Then it settles into the podium and scores. Anyone can skip it on their own screen.
+
+## 0.9.0
+- "Game starting" countdown: when the host presses Start, every screen (TV included) shows "The host started the game · Get ready!" and a 3-2-1 countdown with sounds before the first vote. Start greys out during it.
+- Desktop players are asked to share their tab with a "Share this tab to play" pop-up as soon as they reach the lobby. "Not now" closes it, but it returns at each prompt or city vote until they share. Phones and the TV never see it.
+- New "Suggestions between rounds" toggle (on by default, in Prompts): the results screen between rounds has prompt and city suggestion boxes, and new suggestions go into the next rounds' votes. Everyone sees a note when someone suggests something.
+
 ## 0.8.0 · Reliable photos
 - Fixed photos sometimes showing as broken or arriving too late to vote, especially for players far away or on the backup connection.
   - Photos are sent one at a time instead of all in one huge message, and start sending as soon as each player locks in (during the pick phase).

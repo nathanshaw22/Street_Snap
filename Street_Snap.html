@@ -40,6 +40,7 @@ label.ck{display:flex;gap:10px;align-items:center;padding:4px 0;cursor:pointer;f
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .nofs #fsBtn,.nofs #lobFs{display:none}
+@media (pointer:coarse){body.guest #set>*{display:none}}
 .capbtn{display:grid;justify-items:center;gap:1px;font-size:14px;min-height:38px;padding:6px 14px;line-height:1.25;background:rgba(139,92,246,.18);border-color:var(--purple);color:var(--ink)}
 .capmodal{z-index:58}.capmodal .card{width:min(440px,100%);text-align:center;justify-items:center;padding:26px}
 .capmodal h2{font-size:28px}.capmodal p{margin:0}.capico{font-size:44px;line-height:1}
@@ -709,7 +710,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const VERSION='0.10.2';
+const VERSION='0.10.3';
 /* Built-in Google Maps key (browser key: restrict it to this site and the Maps JavaScript API in Google Cloud) */
 const DEFAULT_KEY='AIzaSyBATSPtOFv9_MYaX7T-gC_zVUtTIOT1fYU';
 const PREFIX='streetsnap-v3-';
@@ -1992,7 +1993,7 @@ function findFrame(img){
     const W=img.naturalWidth,H=img.naturalHeight;if(!W||!H)return null;
     const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
     const cols=[.1,.3,.5,.7,.9].map(f=>x.getImageData(Math.floor(W*f),0,1,H).data);
-    const pink=(d,y)=>{const r=d[y*4],g=d[y*4+1],b=d[y*4+2];return r>170&&b>170&&g<120&&r-g>90&&b-g>90};
+    const pink=(d,y)=>{const r=d[y*4],g=d[y*4+1],b=d[y*4+2];return r>215&&b>215&&g<70&&Math.abs(r-b)<40};
     const mag=y=>cols.reduce((n,d)=>n+(pink(d,y)?1:0),0)>=4;
     const mid=Math.floor(H/2);let t=-1,b=-1;
     for(let y=mid;y>=0;y--)if(mag(y)&&mag(Math.max(0,y-1))){t=y;break}
