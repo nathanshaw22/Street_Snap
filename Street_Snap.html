@@ -710,7 +710,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const VERSION='0.10.3';
+const VERSION='0.11.0';
 /* Built-in Google Maps key (browser key: restrict it to this site and the Maps JavaScript API in Google Cloud) */
 const DEFAULT_KEY='AIzaSyBATSPtOFv9_MYaX7T-gC_zVUtTIOT1fYU';
 const PREFIX='streetsnap-v3-';
@@ -964,6 +964,8 @@ const fmt=ms=>{if(ms==null)return'∞';const s=Math.ceil(ms/1000);return Math.fl
 const color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const avatar=p=>`<span class="av" style="background:${color(p.id)}">${esc((p.name||'?')[0].toUpperCase())}</span>`;
 const mapsLink=l=>l?`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${(+l.lat).toFixed(6)},${(+l.lng).toFixed(6)}`:'#';
+/* iPads report themselves as Macs, so touch support gives them away */
+const TOUCHMAC=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,MOBILE=TOUCHMAC||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),SAFARI=/^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
 const safeImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(u)?u:'';
 function jitter(l,m){const d=Math.sqrt(Math.random())*m,t=Math.random()*2*Math.PI;return {lat:l.lat+d*Math.cos(t)/111320,lng:l.lng+d*Math.sin(t)/(111320*Math.cos(l.lat*Math.PI/180))}}
 function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.hidden=false;t.style.animation='none';void t.offsetWidth;t.style.animation='';clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)}
@@ -1171,8 +1173,18 @@ function checkDone(){
 }
 function hostHandle(pid,m,conn){
   if(!m||typeof m!=='object')return;
+  if(m.t==='here'){const p=pid&&H.players.get(pid);if(p)p.here=Date.now();return}
   if(m.t==='join'){
     if(typeof m.id!=='string'||!m.id||m.id.length>20||(conn&&m.id===myId))return;
+    /* Same name, new device or tab: hand them their old player back (score, shots, votes) */
+    const jn=(clean(m.name)||'').toLowerCase();
+    const old=!H.players.has(m.id)&&!m.nomatch&&conn&&jn?[...H.players.values()].find(x=>x.id!==myId&&(x.name||'').toLowerCase()===jn):null;
+    if(old){
+      const take=()=>{if(!H||!H.players.has(old.id))return;const oc=conns.get(old.id);if(oc&&oc!==conn){try{oc.send({t:'moved'})}catch(e){}conns.delete(old.id);oc.pid=null}old.on=false;push();try{conn.send({t:'youare',id:old.id})}catch(e){}};
+      const oc=conns.get(old.id);
+      if(old.on&&oc){const t0=Date.now();try{oc.send({t:'areyou'})}catch(e){}setTimeout(()=>{if((old.here||0)>=t0)hostHandle(pid,{...m,nomatch:true},conn);else take()},3000)}
+      else take();
+      return}
     let p=H.players.get(m.id);const isNew=!p;
     if(!p){p={id:m.id,score:0};H.players.set(m.id,p)}
     p.name=clean(m.name)||'Player';p.on=true;
@@ -1378,7 +1390,7 @@ function startClient(code){
     try{
       const Rl=await relayConnect(),base=relayBase(code),me=base+'/c/'+myId;Rl.sub(me);
       let last=Date.now();
-      Rl.on((topic,m)=>{if(topic!==me)return;last=Date.now();if(!m||m.t==='pong')return;if(m.t==='state')uncover();onMsg(m)});
+      Rl.on((topic,m)=>{if(topic!==me)return;last=Date.now();if(!m||m.t==='pong')return;if(m.t==='state'){uncover();ss.set('ss-in',code)}onMsg(m)});
       hostConn={open:true,relay:true,send(x){Rl.pub(base+'/h',{f:myId,m:x})}};
       hostConn.send({t:'join',id:myId,name:myName});
       const pi=setInterval(()=>{if(kicked){clearInterval(pi);return}hostConn.send({t:'ping'});
@@ -1392,7 +1404,7 @@ function startClient(code){
   peer.on('open',()=>{
     const c=peer.connect(PREFIX+code,{reliable:true});hostConn=c;
     c.on('open',()=>{clearTimeout(slow);c.send({t:'join',id:myId,name:myName})});
-    c.on('data',m=>{if(m&&m.t==='state')uncover();onMsg(m)});
+    c.on('data',m=>{if(m&&m.t==='state'){uncover();ss.set('ss-in',code)}onMsg(m)});
     c.on('close',()=>{if(!kicked&&hostConn===c&&S)cover('Game ended','The host left.',true)});
     c.on('error',()=>{if(!S)viaRelay('ice')});
     c.on('iceStateChanged',st=>{if(!c.open&&(st==='failed'||st==='closed'))viaRelay('ice')});
@@ -1403,11 +1415,14 @@ function startClient(code){
 function send(m){if(isHost)hostHandle(myId,m);else if(hostConn&&hostConn.open)hostConn.send(m);else toast('Not connected to the host')}
 function onMsg(m){
   if(!m||typeof m!=='object')return;
-  if(m.t==='state'&&!isHost)applyState(m.s);
+  if(m.t==='state'&&!isHost){applyState(m.s);maybeRestore()}
   else if(m.t==='img'){if(typeof m.eid!=='string')return;const img=safeImg(m.img);if(!img)return;G[m.eid]={img,cap:clean(m.cap,100)};for(const el of $$('img[data-eid]'))if(el.dataset.eid===m.eid){el.src=img;el.classList.remove('ldg')}if(showCur===m.eid)$('#shBg').style.backgroundImage=`url("${img}")`;photoArrived()}
   else if(m.t==='gallery'){if(Array.isArray(m.items)){ORDER[m.round]=[];GT[m.round]=Date.now();for(const i of m.items)if(i&&typeof i.eid==='string'){ORDER[m.round].push(i.eid);G[i.eid]={img:(G[i.eid]&&G[i.eid].img)||safeImg(i.img),cap:clean(i.cap,100)}}}photoArrived();mine[m.round]=Array.isArray(m.mine)?m.mine:[];if(S)render()}
   else if(m.t==='extras'){if(Array.isArray(m.items))X[m.round]=m.items.map(i=>({name:clean(i.name),img:safeImg(i.img),cap:clean(i.cap,100),loc:i.loc&&typeof i.loc==='object'?{n:clean(i.loc.n,40),c:clean(i.loc.c,40),lat:+i.loc.lat||0,lng:+i.loc.lng||0}:null}));if(S)render()}
-  else if(m.t==='kicked'){kicked=true;cover('Removed','The host removed you from the game.',true)}
+  else if(m.t==='youare'){if(typeof m.id==='string'&&/^[\w-]{1,20}$/.test(m.id)&&m.id!==myId){kicked=true;myId=m.id;ss.set('ss-id',m.id);ss.set('ss-in',location.hash.replace('#',''));cover('Welcome back','Restoring your spot in the game…');setTimeout(()=>location.reload(),400)}}
+  else if(m.t==='moved'){kicked=true;ss.set('ss-in','');cover('Playing on another screen','You rejoined this game from another tab or device.',true)}
+  else if(m.t==='areyou'){send({t:'here'})}
+  else if(m.t==='kicked'){kicked=true;ss.set('ss-in','');cover('Removed','The host removed you from the game.',true)}
   else if(m.t==='fx'){
     if(m.k==='extend'){sfx.extend();toast('+'+fmtSave(m.sec)+' · '+clean(m.name)+' used a time save');cue={...cue,60:0,30:0,up:0,last:0,auto:0}}
     else if(m.k==='join')sfx.pop();
@@ -1686,7 +1701,21 @@ let view=null,pano=null,mapsP=null,keyBroken=false,snaps=[];
 const activeKey=()=>(S&&S.settings.key)||DEFAULT_KEY;
 const useKey=()=>!!activeKey()&&!keyBroken;
 function myLoc(){return S.locs[myId]||S.locs.all||null}
-function resetShoot(){for(const [q,d] of [[keyQ,dropKey],[preQ,dropSpot]])for(const sp of q.slice())if(sp.round!==S.round){d(sp);q.splice(q.indexOf(sp),1)}snaps=[];picked=new Set();locked=false;view=null;rollOpen=false;$('#rollPop').hidden=true;closeEditor();renderRollTile()}
+const shotDB={p:null,
+  open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('streetsnap',1);r.onupgradeneeded=()=>r.result.createObjectStore('shots');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+  async put(k,v){try{const db=await this.open();const tx=db.transaction('shots','readwrite');tx.objectStore('shots').put(v,k)}catch(e){}},
+  async get(k){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('shots').objectStore('shots').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
+  async prune(keep){try{const db=await this.open();const st=db.transaction('shots','readwrite').objectStore('shots');const q=st.getAllKeys();q.onsuccess=()=>{for(const k of q.result)if(!String(k).startsWith(keep))st.delete(k)}}catch(e){}}};
+const shotKey=()=>S&&!isHost?S.code+':'+S.host+':'+S.round+':'+myId:null;
+let backupT=null,restoredKey=null;
+function backupShots(){const k=shotKey();if(!k)return;clearTimeout(backupT);backupT=setTimeout(()=>{shotDB.put(k,snaps.map(x=>({sid:x.sid,out:x.out,net:x.net,lite:x.lite,cap:x.cap,loc:x.loc,eid:x.eid,eidImg:x.eidImg===x.out?1:0})));shotDB.prune(S.code+':'+S.host+':'+S.round+':')},300)}
+async function maybeRestore(){
+  const k=shotKey();if(!k||restoredKey===k||(S.phase!=='shoot'&&S.phase!=='pick'))return;restoredKey=k;
+  if(snaps.length)return;const got=await shotDB.get(k);if(!got||!got.length||snaps.length||shotKey()!==k)return;
+  snaps=got.filter(x=>x&&typeof x.out==='string').map(x=>({sid:x.sid,src:x.out,out:x.out,net:x.net,lite:x.lite,f:0,a:0,vig:false,c:{x:0,y:0,w:1,h:1},cap:x.cap||'',loc:x.loc||{},eid:x.eid,eidImg:x.eidImg?x.out:undefined}));
+  renderRollTile();sendCount();if(S.phase==='pick')renderPick();toast('Welcome back. Your '+snaps.length+' shot'+(snaps.length===1?' was':'s were')+' restored.',5000)}
+function freeSnap(s){if(s&&s.src&&s.src.startsWith('blob:')&&!snaps.some(x=>x!==s&&x.src===s.src))try{URL.revokeObjectURL(s.src)}catch(e){}}
+function resetShoot(){for(const x of snaps)try{x.src&&x.src.startsWith('blob:')&&URL.revokeObjectURL(x.src)}catch(e){}for(const [q,d] of [[keyQ,dropKey],[preQ,dropSpot]])for(const sp of q.slice())if(sp.round!==S.round){d(sp);q.splice(q.indexOf(sp),1)}snaps=[];picked=new Set();locked=false;view=null;rollOpen=false;$('#rollPop').hidden=true;closeEditor();renderRollTile()}
 function setHint(t){const h=$('#vhint');h.textContent=t;h.hidden=!t}
 function veil(on,txt){$('#viewer').classList.toggle('loading',on);$('#veil').hidden=!on;if(txt)$('#veilTxt').textContent=txt}
 function spread(base){return base.small?Math.min(1609,S.settings.spread):+S.settings.spread||4023}
@@ -1767,7 +1796,7 @@ function makeSpot(base,urgent){
   return sp;
 }
 function dropSpot(sp){if(!sp)return;sp.dead=true;if(sp.f)sp.f.remove()}
-const PRE_N=()=>innerWidth<=640?(useKey()?2:1):3;
+const PRE_N=()=>MOBILE||innerWidth<=640?1:3;
 function clearQ(q,drop){for(const sp of q)drop(sp);q.length=0}
 /* Take a spot made for this round and city, preferring one that has finished loading */
 function takeSpot(q,base,flag,drop){
@@ -1835,7 +1864,7 @@ function makeKeySpot(base,urgent){
   }).catch(()=>{keyBroken=true;return sp});
   return sp;
 }
-function dropKey(sp){if(!sp)return;sp.dead=true;if(sp.div)sp.div.remove()}
+function dropKey(sp){if(!sp)return;sp.dead=true;try{sp.pano&&sp.pano.setVisible(false)}catch(e){}sp.pano=null;if(sp.div)sp.div.remove()}
 function keyViewer(base){
   const tok=view.token;
   let sp=takeSpot(keyQ,base,'ready',dropKey);if(!sp)sp=makeKeySpot(base,true);
@@ -1854,7 +1883,7 @@ function keyViewer(base){
 
 /* ---------- Native screen capture (sharp: full resolution of the tab) ---------- */
 let capStream=null,capVideo=null;
-const canCapture=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const canCapture=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!MOBILE;
 const capOn=()=>!!(capStream&&capStream.active);
 function capUI(){if(capOn()&&S&&!useKey())setHint('');capBtns()}
 /* Share the tab before the round starts, so the browser's sharing prompt never interrupts seeking */
@@ -1943,7 +1972,8 @@ $('#hostMenu').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('#hostBtn').addEventListener('click',()=>$('#hostM').classList.toggle('open'));
 $('#resume').addEventListener('click',()=>hostAction('resume'));
 $('#endGame').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.armed){delete b.dataset.armed;b.textContent='End game';$('#prefs').hidden=true;hostAction('lobby')}else{b.dataset.armed=1;b.textContent='Tap again';setTimeout(()=>{delete b.dataset.armed;b.textContent='End game'},3000)}});
-$('#fsBtn').addEventListener('click',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Fullscreen was blocked. Try F11.'))}catch(e){toast('Press F11 for fullscreen.')}});
+const FSKEYS=/Mac/.test(navigator.platform||navigator.userAgent)?'Ctrl+Cmd+F':'F11';
+$('#fsBtn').addEventListener('click',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>setTimeout(()=>{if(document.fullscreenElement&&innerHeight<screen.height-60)toast('While the tab is shared, Chrome keeps fullscreen inside the window. Press '+FSKEYS+' to fill the whole screen too.',6000)},600)).catch(()=>toast('Fullscreen was blocked. Try '+FSKEYS+'.'))}catch(e){toast('Press '+FSKEYS+' for fullscreen.')}});
 $('#honk').addEventListener('click',()=>send({t:'honk'}));
 function renderRollTile(){
   const t=$('#rollTile'),n=snaps.length,last=snaps[n-1];
@@ -1966,20 +1996,21 @@ $('#rollTile').addEventListener('click',()=>{rollOpen=!rollOpen;$('#rollPop').hi
 $('#rollPop').addEventListener('click',e=>{
   if(e.target.closest('[data-close]')){rollOpen=false;$('#rollPop').hidden=true;return}
   const st=e.target.closest('[data-star]');if(st){toggleStar(+st.dataset.star);return}
-  const d=e.target.closest('[data-del]');if(d){snaps.splice(+d.dataset.del,1);sendCount();renderRollTile();return}
+  const d=e.target.closest('[data-del]');if(d){const gone=snaps.splice(+d.dataset.del,1)[0];freeSnap(gone);backupShots();sendCount();renderRollTile();return}
   const im=e.target.closest('[data-ed]');if(im){const s=snaps[+im.dataset.ed];if(s)openEditor(s.src,s)}
 });
 const sendCount=()=>{if(S&&S.phase==='shoot')send({t:'count',n:snaps.length})};
 async function doSnap(){
   if(!S||S.phase!=='shoot'||S.paused)return;
   if(!canCapture()){shotModeOn();return}
+  if(SAFARI&&document.fullscreenElement){try{await document.exitFullscreen()}catch(e){}await sleep(800)}
   if(!capOn()){const ok=await ensureCapture();if(!ok){toast('Capture needs tab sharing. Try again and choose Share.');return}}
   const g=await grabViewer(0);if(!g)return;
   shutter();sfx.shutter();
   g.cv.toBlob(b=>openEditor(URL.createObjectURL(b),null,true),'image/png');
 }
 $('#snap').addEventListener('click',doSnap);
-if(!document.fullscreenEnabled)document.body.classList.add('nofs');
+if(!document.fullscreenEnabled||MOBILE)document.body.classList.add('nofs');
 let frameNext=false;
 /* Phones can't capture a tab, so: hide the HUD, mark the screen edges in magenta, let the player screenshot,
    then the editor finds the marks and pre-crops to exactly the game area. */
@@ -2034,7 +2065,7 @@ function startPick(){
 function lockIn(auto){
   const sel=snaps.filter(s=>picked.has(s.sid));
   for(const s of sel){if(!s.eid||s.eidImg!==s.out){s.eid=S.round+'-'+rid(8);s.eidImg=s.out}G[s.eid]={img:s.net||s.out,cap:s.cap}}
-  const items=sel.map(s=>({eid:s.eid,img:s.net||s.out,cap:s.cap,loc:s.loc}));
+  const items=sel.map(s=>({eid:s.eid,img:s.net||s.out,cap:s.cap,loc:s.loc}));backupShots();
   send({t:'picks',items});
   send({t:'extras',items:snaps.filter(s=>!picked.has(s.sid)).map(s=>({img:s.lite||s.out,cap:s.cap,loc:s.loc}))});
   locked=true;if(!auto)sfx.pop();if(S.phase==='pick')renderPick();
@@ -2158,7 +2189,7 @@ function fm(name,v){
 function compose(a,b){const m=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)m.push(b.m[r*3]*a.m[c]+b.m[r*3+1]*a.m[3+c]+b.m[r*3+2]*a.m[6+c]);const o=[0,1,2].map(r=>b.m[r*3]*a.o[0]+b.m[r*3+1]*a.o[1]+b.m[r*3+2]*a.o[2]+b.o[r]);return {m,o}}
 function filterMatrix(str){let M={m:[1,0,0,0,1,0,0,0,1],o:[0,0,0]},any=false;for(const x of String(str).matchAll(/([a-z-]+)\(([-\d.]+)/g)){M=compose(M,fm(x[1],parseFloat(x[2])));any=true}return any?M:null}
 function exportEdit(){
-  const img=$('#edImg'),c=ed.c,sx=c.x*ed.iw,sy=c.y*ed.ih,sw=Math.max(1,c.w*ed.iw),sh=Math.max(1,c.h*ed.ih),sc=Math.min(1,2560/Math.max(sw,sh));
+  const img=$('#edImg'),c=ed.c,sx=c.x*ed.iw,sy=c.y*ed.ih,sw=Math.max(1,c.w*ed.iw),sh=Math.max(1,c.h*ed.ih),sc=Math.min(1,(MOBILE?2048:2560)/Math.max(sw,sh));
   const cv=document.createElement('canvas');cv.width=Math.round(sw*sc);cv.height=Math.round(sh*sc);const x=cv.getContext('2d');
   x.imageSmoothingQuality='high';x.drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
   const M=filterMatrix(FILTERS[ed.f][1]);
@@ -2180,12 +2211,12 @@ function edSubmit(auto){
   const {out,net,lite,tiny}=exportEdit(),l=ed.loc||(view&&view.loc)||myLoc()||{};
   const rec={sid:ed.sid,src:ed.src,out,net,lite,f:ed.f,a:ed.a,vig:ed.vig,c:{...ed.c},cap:clean($('#cap').value,100),loc:{n:l.n,c:l.c,lat:l.lat,lng:l.lng}};
   if(existing)snaps[snaps.indexOf(existing)]=rec;else{snaps.push(rec);if(S.tv&&S.phase==='shoot')send({t:'thumb',img:tiny})}
-  closeEditor();sfx.pop();renderRollTile();sendCount();
+  closeEditor();sfx.pop();renderRollTile();sendCount();backupShots();
   if(S.phase==='pick'){if(locked)lockIn(true);else renderPick()}
   if(auto)toast('Time\'s up. Shot saved.');
 }
 $('#edSubmit').addEventListener('click',()=>edSubmit());
-$('#edCancel').addEventListener('click',closeEditor);
+$('#edCancel').addEventListener('click',()=>{if(ed&&ed.src&&ed.src.startsWith('blob:')&&!snaps.some(x=>x.src===ed.src))try{URL.revokeObjectURL(ed.src)}catch(e){}closeEditor()});
 $('#cap').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();edSubmit()}});
 
 /* ---------- Vote ---------- */
@@ -2268,7 +2299,7 @@ $('#shSkip').addEventListener('click',()=>hostAction('skipShow'));
 let revealKey='',revealDone=false;
 function shotCard(r,veil){
   const g=G[r.eid]||{};
-  return `<div class="shot${veil?' veil':''}${r.win&&!veil?' win':''}" data-e="${esc(r.eid)}"><img src="${esc(g.img||PH)}" data-eid="${esc(r.eid)}" alt="Snap by ${esc(r.name)}"><div class="meta">
+  return `<div class="shot${veil?' veil':''}${r.win&&!veil?' win':''}" data-e="${esc(r.eid)}"><img decoding="async" src="${esc(g.img||PH)}" data-eid="${esc(r.eid)}" alt="Snap by ${esc(r.name)}"><div class="meta">
     <div class="row" style="margin-top:0">${r.win?'<span class="crown">Round winner</span>':''}<b>${esc(r.name)}</b><span class="votes" style="margin-left:auto">${r.votes} pt${r.votes===1?'':'s'}</span></div>
     ${r.cap?`<div class="cap">${esc(r.cap)}</div>`:''}
     <div class="row"><span class="small mute">${esc(placeName(r.loc,false))}</span><a href="${esc(mapsLink(r.loc))}" target="_blank" rel="noopener">Visit spot</a>${g.img?`<a href="${esc(g.img)}" download="street-snap-${esc(r.eid)}.jpg">Download</a>`:''}</div>
@@ -2332,7 +2363,7 @@ function showRevealStep(st){
   setTimeout(()=>requestAnimationFrame(tick),550);
   if(st.place===1){sfx.fanfare();setTimeout(confetti,300)}else if(st.place<=3)sfx.extend();else sfx.shutter();
 }
-function outCard(x){return `<div class="shot"><img src="${esc(x.img)}" alt="Unsubmitted shot by ${esc(x.name)}"><div class="meta"><div class="row" style="margin-top:0"><b>${esc(x.name)}</b></div>${x.cap?`<div class="cap">${esc(x.cap)}</div>`:''}<div class="row"><span class="small mute">${esc(placeName(x.loc,false))}</span><a href="${esc(mapsLink(x.loc))}" target="_blank" rel="noopener">Visit spot</a>${x.img?`<a href="${esc(x.img)}" download="street-snap-unsubmitted.jpg">Download</a>`:''}</div></div></div>`}
+function outCard(x){return `<div class="shot"><img loading="lazy" decoding="async" src="${esc(x.img)}" alt="Unsubmitted shot by ${esc(x.name)}"><div class="meta"><div class="row" style="margin-top:0"><b>${esc(x.name)}</b></div>${x.cap?`<div class="cap">${esc(x.cap)}</div>`:''}<div class="row"><span class="small mute">${esc(placeName(x.loc,false))}</span><a href="${esc(mapsLink(x.loc))}" target="_blank" rel="noopener">Visit spot</a>${x.img?`<a href="${esc(x.img)}" download="street-snap-unsubmitted.jpg">Download</a>`:''}</div></div></div>`}
 $('#rtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const un=b.dataset.t==='un';for(const x of $$('#rtabs button'))x.classList.toggle('on',x===b);$('#rsub').hidden=un;$('#ugal').hidden=!un});
 $('#ugal').addEventListener('click',e=>{const img=e.target.closest('img');if(img)openLb(img.src)});
 $('#rsub').addEventListener('click',e=>{const img=e.target.closest('img');if(img&&!e.target.closest('.veil'))openLb(img.src)});
@@ -2362,6 +2393,7 @@ setInterval(()=>{
   if(!S||isHost||!['show','vote','reveal','final'].includes(S.phase))return;
   const rounds=S.phase==='final'?Object.keys(ORDER):[String(S.round)],miss=[];
   for(const r of rounds){if(Date.now()-(GT[r]||0)<5000)continue;for(const e of ORDER[r]||[])if(!imgOf(e))miss.push(e)}
+  if(S.phase==='final'||S.phase==='reveal'){for(const h of S.history||[])for(const r of h.results||[])if(r&&r.eid&&!imgOf(r.eid)&&!miss.includes(r.eid))miss.push(r.eid);for(const r of (S.results||[]))if(r&&r.eid&&!imgOf(r.eid)&&!miss.includes(r.eid))miss.push(r.eid)}
   if(miss.length)send({t:'need',eids:miss.slice(0,6)});
 },2500);
 /* ---------- Clock & time cues ---------- */
@@ -2390,12 +2422,14 @@ setInterval(()=>{
 
 /* ---------- Misc & home ---------- */
 $('#start').addEventListener('click',()=>hostAction('start'));
-const leave=()=>{try{peer&&peer.destroy()}catch(e){}try{capStream&&capStream.getTracks().forEach(t=>t.stop())}catch(e){}history.replaceState(null,'',location.pathname);location.reload()};
+const leave=()=>{ss.set('ss-in','');try{peer&&peer.destroy()}catch(e){}try{capStream&&capStream.getTracks().forEach(t=>t.stop())}catch(e){}history.replaceState(null,'',location.pathname);location.reload()};
 $('#coverB').addEventListener('click',leave);
 window.addEventListener('beforeunload',e=>{if(isHost&&H&&H.players.size>(H.tv?0:1)){e.preventDefault();e.returnValue=''}});
 const nm=$('#nm'),codeIn=$('#code');nm.value=ls.get('ss-name')||'';
 const hashCode=location.hash.replace('#','');
-if(/^\d{4}$/.test(hashCode)){codeIn.value=hashCode;$('#join').textContent='Join game '+hashCode;$('#join').classList.replace('blue','go');$('#create').classList.replace('go','blue');if(nm.value)setTimeout(()=>$('#join').focus(),50)}
+if(/^\d{4}$/.test(hashCode)){codeIn.value=hashCode;$('#join').textContent='Join game '+hashCode;$('#join').classList.replace('blue','go');$('#create').classList.replace('go','blue');if(nm.value)setTimeout(()=>$('#join').focus(),50);
+  /* The page reloaded mid-game (an iPad or phone tab crash, or a refresh): jump straight back in */
+  if(nm.value&&ss.get('ss-in')===hashCode)setTimeout(()=>{if(!S&&!isHost)$('#join').click()},300)}
 codeIn.addEventListener('input',()=>{codeIn.value=codeIn.value.replace(/\D/g,'').slice(0,4)});
 function needName(){const n=clean(nm.value);if(!n){$('#homeErr').textContent='Enter a name.';nm.focus();return null}ls.set('ss-name',n);myName=n;return n}
 function peerReady(){if(typeof Peer==='undefined'){$('#homeErr').textContent='Couldn\'t load. Reload the page.';return false}return true}

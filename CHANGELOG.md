@@ -5,6 +5,18 @@ Newest first. The live game is `Street_Snap.html`; every earlier version is kept
 Version numbers: the middle number goes up for a big change, the last number for fixes and tweaks.
 Build numbers in brackets are the order the files were made.
 
+## 0.11.0
+- Rejoin by name: if someone crashes, closes the tab, or comes back on a different device, joining the same game with the same name gives them their old player back, with their score, submitted photos and votes. No duplicate "ghost" player.
+- If someone else is actively playing under that name, the newcomer joins as a separate player instead of taking over.
+- Shots are backed up on the device as they're saved. Coming back on the same device mid-round brings back every shot you'd taken, ready to pick from.
+
+## 0.10.4
+- iPad crashes: iPads (which call themselves Macs) are now treated as mobile devices. They keep only one extra Street View loaded in the background instead of three, release old screenshots, store photos at a lighter size, and load album photos as needed, which keeps memory down.
+- If a page reloads mid-game (a crashed iPad tab, or a refresh), the player rejoins automatically as the same person. No need to tap Join.
+- "Loading photo" after rejoining: the final album and results now fetch any earlier-round photos a device is missing.
+- Fullscreen: while a tab is being shared, Chrome only fills the window. The game now explains this and gives the key for true fullscreen (Ctrl+Cmd+F on Mac, F11 on Windows). The fullscreen button is hidden on iPads and phones.
+- Safari: pressing Capture while in fullscreen now leaves fullscreen first, so Safari's exit-fullscreen notice can't land in your photo.
+
 ## 0.10.3
 - iPads and phones: the lobby for joining players no longer shows the host's settings panel, so it fits on one screen without scrolling.
 - Screenshot auto-crop is stricter about the pink corner markers, so a pinkish street scene can't confuse it.
